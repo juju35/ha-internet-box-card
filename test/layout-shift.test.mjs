@@ -82,6 +82,11 @@ const probe = async (tag, config, width) => {
         if (run) requestAnimationFrame(tick);
       };
       tick();
+      // The clock crosses a minute on every update: the uptime's minute tick must not write either when it changes
+      // nothing shown.
+      const realNow = Date.now;
+      let offset = 0;
+      Date.now = () => realNow() + offset;
       let h = hass;
       for (let i = 0; i < 20; i++) {
         kind = i % 2 ? "related" : "unrelated";
@@ -89,12 +94,14 @@ const probe = async (tag, config, width) => {
         if (kind === "unrelated") states["sensor.layout_probe"] = { entity_id: "sensor.layout_probe", state: String(i), attributes: {} };
         else step(states, i);
         h = { ...h, states };
+        offset += 61e3;
         el.hass = h;
         count(mo.takeRecords());
         await frames(2);
       }
       run = false;
       mo.disconnect();
+      Date.now = realNow;
       return { ...counts, first: [...first], settled, heights: [...heights], mediaKept: media.every((n) => n.isConnected), media: media.length };
     },
     { tag, config, hass: HASS(), mutate: MUTATE }
