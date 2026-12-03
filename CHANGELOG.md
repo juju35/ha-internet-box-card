@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.7.4 - 2026-12-04
+
+### Fixes
+- A render that changes nothing on the card (the uptime's minute tick with the same text shown, say) no longer measures the status pill again: it wrote the header's classes back to the same values, so the card touched its shadow DOM on a state change it does not show. The pill is still fitted after every real change and on a new width.
+
 ## 3.7.3 - 2026-11-24
 
 ### Maintenance

@@ -721,10 +721,10 @@ export class InternetBoxBase extends HTMLElement {
     let html = this._render();
     // The confirmation popup lives inside the ha-card (positioned over it), added after the content.
     if (this._dialog) html = html.replace(/<\/ha-card>(?![\s\S]*<\/ha-card>)/, `${this._dialogHtml()}</ha-card>`);
-    if (html !== this._html) {
-      this._html = html;
-      morph(this.shadowRoot, html);
-    }
+    // The same HTML (a render the minute tick of the uptime asked for, say): nothing written, the pill already fitted.
+    if (html === this._html) return;
+    this._html = html;
+    morph(this.shadowRoot, html);
     this._fitPill();
   }
 
