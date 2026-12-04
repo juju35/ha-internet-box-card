@@ -321,3 +321,46 @@ test("Vodafone: the active connection gives the status pill; the title's own dev
   assert.doesNotMatch(sub, /B535-232/);
   assert.match(sub, /11\.0\.5\.3/);
 });
+
+// juju35/ha-internet-box-card#139: Cable Modem Monitor, DOCSIS modems. Hardcoded English names, no translation key:
+// the status sensor is told by its attributes, the last boot time and the restart button by their entity-id suffix.
+const cableModem = (status = "Operational") =>
+  hassOf("cable_modem_monitor", { name: "Cable Modem", manufacturer: "Technicolor", model: "XB7", configuration_url: "http://192.168.100.1" }, [
+    ["sensor.cable_modem_ds_channel_count", null, "32", { state_class: "measurement" }],
+    ["sensor.cable_modem_last_boot_time", null, "2026-11-09T00:00:00+00:00", { device_class: "timestamp" }],
+    ["sensor.cable_modem_provisioning_status", null, "complete"],
+    ["sensor.cable_modem_status", null, status, { connection_status: "online", health_status: "responsive", docsis_status: "operational", diagnosis: "" }],
+    ["sensor.cable_modem_total_downstream_bytes", null, "123456789", { device_class: "data_size", unit_of_measurement: "B" }],
+    ["button.cable_modem_restart_modem", null, "unknown"],
+    ["button.cable_modem_update_modem_data", null, "unknown"],
+  ]);
+
+test("Cable Modem Monitor: found by its status sensor, last boot time, restart button, DOCSIS line", () => {
+  const hass = cableModem();
+  assert.equal(JSON.stringify(listBoxes(hass)), JSON.stringify([{ value: "box", label: "Cable Modem" }]));
+  const box = discover(hass);
+  assert.equal(box.operator.platform, "cable_modem_monitor");
+  assert.equal(box.scalars.modem, "sensor.cable_modem_status");
+  assert.equal(box.scalars.boot, "sensor.cable_modem_last_boot_time");
+  assert.equal(box.scalars.reboot, "button.cable_modem_restart_modem");
+  assert.equal(box.scalars.rate_down, undefined);
+  assert.equal(lineOf(box.operator.line), "cable");
+  assert.equal(boxModel(box, {}).name, "XB7");
+  assert.equal(boxModel(box, {}).pic, "generic_tower");
+});
+
+test("Cable Modem Monitor: the status sensor gives the status pill", () => {
+  const pill = (status) => renderWith(InternetBoxCard, cableModem(status)).match(/<span class="chip status clickable (\w+)"[^>]*title="([^"]*)"/).slice(1).join(" ");
+  assert.equal(pill("Operational"), "ok Online · DOCSIS");
+  assert.equal(pill("ICMP Blocked"), "ok Online · DOCSIS");
+  assert.equal(pill("Partial Lock"), "warn Degraded · DOCSIS");
+  assert.equal(pill("Not Locked"), "crit Offline · DOCSIS");
+  assert.equal(pill("Unresponsive"), "crit Offline · DOCSIS");
+  assert.equal(pill("Auth Failed"), "off Unavailable");
+  assert.equal(pill("Ranging"), "warn Syncing · DOCSIS");
+  const html = renderWith(InternetBoxCard, cableModem());
+  assert.match(html, /--ibc-red:#5e35b1/);
+  assert.match(html, /data-entity="sensor\.cable_modem_last_boot_time"/);
+  assert.match(html, /href="http:\/\/192\.168\.100\.1"/);
+  assert.match(renderWith(InternetBoxMiniCard, cableModem()), /chip status clickable ok/);
+});

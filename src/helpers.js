@@ -194,7 +194,7 @@ export const threshold = (config, key) => {
   return Number.isFinite(n) ? n : THRESHOLDS[key];
 };
 
-// Header icon of the kind of connection (fibre, xDSL, 4G / 5G, else a generic box): a box body with what feeds it.
+// Header icon of the kind of connection (fibre, xDSL, 4G / 5G, satellite, DOCSIS cable, else a generic box): a box body with what feeds it.
 export const BOX_BODY = '<rect x="3" y="12" width="18" height="8" rx="2"/><circle class="led" cx="7" cy="16" r="1.1"/><circle class="led" cx="10.5" cy="16" r="1.1"/>';
 export const LINE_ICONS = {
   box: '<path class="ln" d="M7 12V5M17 12V5"/>',
@@ -202,6 +202,7 @@ export const LINE_ICONS = {
   dsl: '<path class="ln" d="M12 12v-1.5l-2.5-1.8 5-2-5-2 2.5-1.7V1.5"/>',
   mobile: '<path class="ln" d="M12 12V6.5M8.6 5.6a4.8 4.8 0 0 1 6.8 0M6.2 3.2a8.2 8.2 0 0 1 11.6 0"/>',
   satellite: '<path class="ln" d="M12 12V8M7.5 3.5l9 4.5M9 2.6a5 5 0 0 0 6.4 7.6"/><circle cx="17.5" cy="3.5" r="1.3"/>',
+  cable: '<path class="ln" d="M12 12V7.5a3.5 3.5 0 0 1 3.5-3.5H19"/><circle cx="20" cy="4" r="1.5"/>',
 };
 export const lineOf = (type, model) => {
   const t = `${type || ""} ${model || ""}`.toLowerCase();
@@ -213,7 +214,9 @@ export const lineOf = (type, model) => {
         ? "mobile"
         : /satellite|starlink/.test(t)
           ? "satellite"
-          : "box";
+          : /docsis|cable|coax/.test(t)
+            ? "cable"
+            : "box";
 };
 export const lineIcon = (kind) => `<svg class="icon type" viewBox="0 0 24 24" aria-hidden="true">${BOX_BODY}${LINE_ICONS[kind]}</svg>`;
 export const svgIcon = (path, cls = "") => `<svg class="icon ${cls}" viewBox="0 0 24 24"><path d="${path}"/></svg>`;

@@ -208,6 +208,20 @@ const zte = single(
   ]
 );
 
+// Cable Modem Monitor, cable_modem_monitor integration (DOCSIS modems): status sensor (its attributes), channel
+// counts, last boot time, restart button; hardcoded English names, no translation key. Rendered as card-cable.png.
+const cable = single(
+  "cable_modem_monitor",
+  { name: "Cable Modem", manufacturer: "Technicolor", model: "XB7", sw_version: "Prod_23.2_231009", configuration_url: "http://192.168.100.1" },
+  [
+    ["sensor.cable_modem_status", null, "Operational", { connection_status: "online", health_status: "responsive", docsis_status: "operational", diagnosis: "Modem is responsive to health probes" }, "Status"],
+    ["sensor.cable_modem_ds_channel_count", null, "32", { state_class: "measurement" }, "DS Channel Count"],
+    ["sensor.cable_modem_us_channel_count", null, "5", { state_class: "measurement" }, "US Channel Count"],
+    ["sensor.cable_modem_last_boot_time", null, BOOT, { device_class: "timestamp" }, "Last Boot Time"],
+    ["button.cable_modem_restart_modem", null, "unknown", {}, "Restart Modem"],
+  ]
+);
+
 export const operators = {
   livebox: { ...livebox, config: {} },
   sfr: { ...sfr, config: {} },
@@ -220,4 +234,5 @@ export const operators = {
   huawei: { ...huawei, config: {} },
   starlink: { ...starlink, config: {} },
   zte: { ...zte, config: {} },
+  cable: { ...cable, config: {} },
 };

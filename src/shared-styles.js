@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Shared styles
 // ---------------------------------------------------------------------------
-import { ICONS, PIC_FIT, modelPic, sceneSvg } from "./core.js";
+import { ICONS, MODEM_LINK, PIC_FIT, modelPic, sceneSvg } from "./core.js";
 import { CONFIRM_GUARD_MS, bootSec, esc, fireMoreInfo, fmtRate, level, lineIcon, lineOf, missedCount, morph, noValue, normalizeConfig, sameSig, svgIcon, t, threshold, tn, toBps, uptimeSec } from "./helpers.js";
 import { SPEEDTEST_RUN_MS, boxFor, boxModel, brandOf, deviceName, discoverSpeedtest, runService } from "./entity-discovery.js";
 
@@ -818,6 +818,12 @@ export class InternetBoxBase extends HTMLElement {
       const line = this._s(sc.line_status);
       if (line && !noValue(line) && line.state !== "no_defect") return { entity: line.entity_id, cls: "crit", key: "line_fault", type };
       return { entity: real.entity_id, cls: "crit", key: "offline", type };
+    }
+    // A modem status sensor (Cable Modem Monitor): its state, from the DOCSIS lock and the health probes.
+    const modem = this._s(sc.modem);
+    if (modem && !noValue(modem)) {
+      const [cls, key] = MODEM_LINK[modem.state] || ["warn", "syncing"];
+      return { entity: modem.entity_id, cls, key, type };
     }
     // An integration whose only link entity names the active line (Vodafone Station `active_connection`: dsl, fiber,
     // internet_key) is online while it names one; without one (unknown) the card says nothing rather than guess.

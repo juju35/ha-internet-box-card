@@ -75,11 +75,18 @@ export const isRateDown = (op, e) =>
 /** Slot of a box entity without translation key matched by the operator's entity-id suffixes (hass-bbox2), or undefined. */
 export const idSlot = (op, id) => op.ids && Object.keys(op.ids).find((slot) => op.ids[slot].test(id));
 
+/** True when an entity is the modem status sensor of an operator that tells it by one of its attributes
+ *  (`statusAttr`: Cable Modem Monitor's `docsis_status`, its entities having no translation key). */
+export const isStatus = (hass, op, e) =>
+  !!op.statusAttr && !e.translation_key && e.entity_id.startsWith("sensor.") && hass.states[e.entity_id]?.attributes?.[op.statusAttr] !== undefined;
+
 /** True when an entity marks the box device: its download rate (see isRateDown), else one of the operator's own box
- *  entities (`anchorKeys`: the Livebox WAN status and restart button), else, for an integration whose box has no rate
- *  sensor, its restart button (Sagemcom F@st), or a guessed download rate (ZTE Hyperbox). */
+ *  entities (`anchorKeys`: the Livebox WAN status and restart button; the status sensor, see isStatus), else, for an
+ *  integration whose box has no rate sensor, its restart button (Sagemcom F@st), or a guessed download rate (ZTE
+ *  Hyperbox). */
 export const isAnchor = (hass, op, e) =>
   isRateDown(op, e) ||
+  isStatus(hass, op, e) ||
   (!!e.translation_key && !!op.anchorKeys?.includes(e.translation_key)) ||
   (op.anchorRestart && e.entity_id.startsWith("button.") && !e.translation_key && hass.states[e.entity_id]?.attributes?.device_class === "restart") ||
   (op.guess && guessRate(hass, e) === "down");
@@ -323,6 +330,11 @@ export const discover = (hass, boxId) => {
         const slot = own && !k ? idSlot(op, id) : undefined;
         if (slot) {
           box.scalars[slot] ??= id;
+          continue;
+        }
+        // The modem status sensor (Cable Modem Monitor), told by its attribute: the state of the link.
+        if (own && isStatus(hass, op, e)) {
+          box.scalars.modem ??= id;
           continue;
         }
         // Each data slot is matched by the operator's translation key, or by an entity-id pattern for a legacy one.
