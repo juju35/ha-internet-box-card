@@ -321,3 +321,85 @@ test("Vodafone: the active connection gives the status pill; the title's own dev
   assert.doesNotMatch(sub, /B535-232/);
   assert.match(sub, /11\.0\.5\.3/);
 });
+
+// juju35/ha-internet-box-card#139: Cable Modem Monitor, DOCSIS modems. Hardcoded English names, no translation key:
+// the status sensor is told by its attributes, the last boot time and the restart button by their entity-id suffix.
+// An unavailable sensor (the integration cannot poll the modem) loses its attributes, as in Home Assistant.
+const cableModem = (status = "Operational", device = "Cable Modem") => {
+  const slug = device.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+  const off = status === "unavailable";
+  const attrs = (a) => (off ? {} : a);
+  return hassOf("cable_modem_monitor", { name: device, manufacturer: "Technicolor", model: "XB7", sw_version: "Prod_23.2", configuration_url: "http://192.168.100.1" }, [
+    [`sensor.${slug}_ds_channel_count`, null, off ? status : "32", attrs({ state_class: "measurement" })],
+    [`sensor.${slug}_last_boot_time`, null, off ? status : "2026-11-09T00:00:00+00:00", attrs({ device_class: "timestamp" })],
+    [`sensor.${slug}_provisioning_status`, null, off ? status : "complete"],
+    [`sensor.${slug}_status`, null, status, attrs({ connection_status: "online", health_status: "responsive", docsis_status: "operational", diagnosis: "" })],
+    [`sensor.${slug}_total_downstream_bytes`, null, off ? status : "123456789", attrs({ device_class: "data_size", unit_of_measurement: "B" })],
+    [`button.${slug}_restart_modem`, null, "unknown"],
+    [`button.${slug}_update_modem_data`, null, "unknown"],
+  ]);
+};
+
+test("Cable Modem Monitor: found by its status sensor, last boot time, restart button, DOCSIS line", () => {
+  const hass = cableModem();
+  assert.equal(JSON.stringify(listBoxes(hass)), JSON.stringify([{ value: "box", label: "Cable Modem" }]));
+  const box = discover(hass);
+  assert.equal(box.operator.platform, "cable_modem_monitor");
+  assert.equal(box.scalars.modem, "sensor.cable_modem_status");
+  assert.equal(box.scalars.boot, "sensor.cable_modem_last_boot_time");
+  assert.equal(box.scalars.reboot, "button.cable_modem_restart_modem");
+  assert.equal(box.scalars.rate_down, undefined);
+  assert.equal(lineOf(box.operator.line), "cable");
+  assert.equal(boxModel(box, {}).name, "XB7");
+  assert.equal(boxModel(box, {}).pic, "generic_tower");
+});
+
+test("Cable Modem Monitor: the status sensor gives the status pill", () => {
+  const pill = (status) => renderWith(InternetBoxCard, cableModem(status)).match(/<span class="chip status clickable (\w+)"[^>]*title="([^"]*)"/).slice(1).join(" ");
+  assert.equal(pill("Operational"), "ok Online · DOCSIS");
+  assert.equal(pill("ICMP Blocked"), "ok Online · DOCSIS");
+  assert.equal(pill("Partial Lock"), "warn Degraded · DOCSIS");
+  assert.equal(pill("Not Locked"), "crit Offline · DOCSIS");
+  assert.equal(pill("Unresponsive"), "crit Offline · DOCSIS");
+  assert.equal(pill("Auth Failed"), "off Unavailable");
+  assert.equal(pill("Ranging"), "warn Syncing · DOCSIS");
+  const html = renderWith(InternetBoxCard, cableModem());
+  assert.match(html, /--ibc-red:#5e35b1/);
+  assert.match(html, /data-entity="sensor\.cable_modem_last_boot_time"/);
+  assert.match(html, /href="http:\/\/192\.168\.100\.1"/);
+  assert.match(renderWith(InternetBoxMiniCard, cableModem()), /chip status clickable ok/);
+});
+
+test("Cable Modem Monitor: unavailable sensors keep the modem, status by its id, pill unavailable", () => {
+  for (const device of ["Cable Modem", "Cable Modem 192.168.100.1"]) {
+    const hass = cableModem("unavailable", device);
+    const slug = device.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    assert.equal(listBoxes(hass).length, 1);
+    const box = discover(hass);
+    assert.equal(box.scalars.modem, `sensor.${slug}_status`);
+    assert.equal(box.scalars.reboot, `button.${slug}_restart_modem`);
+    assert.match(renderWith(InternetBoxCard, hass), /<span class="chip status clickable off"[^>]*title="Unavailable"/);
+  }
+  // Found by its restart button alone (no status sensor at all).
+  const hass = cableModem("unavailable");
+  delete hass.states["sensor.cable_modem_status"];
+  hass.entities = Object.fromEntries(Object.entries(hass.entities).filter(([id]) => id !== "sensor.cable_modem_status"));
+  assert.equal(listBoxes(hass).length, 1);
+});
+
+test("Cable Modem Monitor: a renamed status sensor is still told by its attribute", () => {
+  const hass = cableModem();
+  const rename = (o, from, to) => Object.fromEntries(Object.entries(o).map(([id, v]) => (id === from ? [to, { ...v, entity_id: to }] : [id, v])));
+  hass.states = rename(hass.states, "sensor.cable_modem_status", "sensor.rogers_modem");
+  hass.entities = rename(hass.entities, "sensor.cable_modem_status", "sensor.rogers_modem");
+  assert.equal(discover(hass).scalars.modem, "sensor.rogers_modem");
+});
+
+test("Cable Modem Monitor: the default device name is left out of the header, the firmware shown", () => {
+  for (const device of ["Cable Modem", "Cable Modem XB7"]) {
+    const sub = renderWith(InternetBoxCard, cableModem("Operational", device)).match(/<div class="parts">([\s\S]*?)<\/div>/)[1];
+    assert.equal(sub, "<span>Firmware Prod_23.2</span>");
+  }
+  const sub = renderWith(InternetBoxCard, cableModem("Operational", "Basement modem")).match(/<div class="parts">([\s\S]*?)<\/div>/)[1];
+  assert.equal(sub, "<span>Basement modem</span><span>Firmware Prod_23.2</span>");
+});

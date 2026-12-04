@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Shared styles
 // ---------------------------------------------------------------------------
-import { ICONS, PIC_FIT, modelPic, sceneSvg } from "./core.js";
+import { ICONS, MODEM_LINK, PIC_FIT, modelPic, sceneSvg } from "./core.js";
 import { CONFIRM_GUARD_MS, bootSec, esc, fireMoreInfo, fmtRate, level, lineIcon, lineOf, missedCount, morph, noValue, normalizeConfig, sameSig, svgIcon, t, threshold, tn, toBps, uptimeSec } from "./helpers.js";
 import { SPEEDTEST_RUN_MS, boxFor, boxModel, brandOf, deviceName, discoverSpeedtest, runService } from "./entity-discovery.js";
 
@@ -819,6 +819,14 @@ export class InternetBoxBase extends HTMLElement {
       if (line && !noValue(line) && line.state !== "no_defect") return { entity: line.entity_id, cls: "crit", key: "line_fault", type };
       return { entity: real.entity_id, cls: "crit", key: "offline", type };
     }
+    // A modem status sensor (Cable Modem Monitor): its state, from the DOCSIS lock and the health probes.
+    // Unavailable when the integration cannot poll the modem.
+    const modem = this._s(sc.modem);
+    if (modem) {
+      if (noValue(modem)) return { entity: modem.entity_id, cls: "off", key: "unavailable", type };
+      const [cls, key] = MODEM_LINK[modem.state] || ["warn", "syncing"];
+      return { entity: modem.entity_id, cls, key, type };
+    }
     // An integration whose only link entity names the active line (Vodafone Station `active_connection`: dsl, fiber,
     // internet_key) is online while it names one; without one (unknown) the card says nothing rather than guess.
     const infra = this._s(sc.infra);
@@ -866,7 +874,7 @@ export class InternetBoxBase extends HTMLElement {
     const op = brandOf(box, c);
     const router = this._s(box.scalars.router);
     const firmware = box.device?.sw_version || router?.attributes?.firmware_version;
-    const devName = deviceName(box.device);
+    const devName = op.plainDevice?.test(deviceName(box.device) || "") ? null : deviceName(box.device);
     const name = c.title || model?.name || devName || op.name;
     const adminUrl = /^https?:\/\//i.test(c.admin_url || "") ? c.admin_url : op.admin || box.device?.configuration_url || "";
     // The device name is left out when the title already contains it ("Huawei B535-232" over "B535-232").

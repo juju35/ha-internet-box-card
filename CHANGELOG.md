@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.8.0 - 2026-12-04
+
+### Features
+- Cable Modem Monitor support (DOCSIS cable modems of any provider: Rogers, Shaw, Comcast, Vodafone Kabel…, #139): the modem is found by its status sensor, whose state gives the status pill (online, degraded on a partial lock, offline, syncing, unavailable when the modem cannot be polled) with the DOCSIS line type and a new cable icon; its last boot time gives the uptime and its restart button the reboot. The integration has no throughput sensor: rates can be set with the `entities` option.
+- Header connection icon: the new cable icon also goes to the FRITZ!Box Cable models, which had the generic box icon.
 ## 3.7.4 - 2026-12-04
 
 ### Fixes

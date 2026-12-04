@@ -897,6 +897,37 @@ export const OPERATORS = {
     keys: { rate_down: "downlink_throughput", rate_up: "uplink_throughput", boot: "last_restart" },
     wanClass: true,
   },
+  // Cable Modem Monitor (cable_modem_monitor, custom): DOCSIS cable modems of any provider (Rogers, Shaw, Comcast,
+  // Vodafone Kabel…). No throughput sensor: the modem reports channels, signal and errors. Its entities have hardcoded
+  // English names and no translation key: the status sensor is told by its id or its `docsis_status` attribute
+  // (`statusAttr`), the last boot time and the restart button by their entity-id suffix; each marks the box device
+  // (`anchorIds`), so the modem stays found while its sensors are unavailable. Its default device name ("Cable Modem",
+  // maybe followed by the model or the address) says nothing the header does not: left out (`plainDevice`).
+  cable_modem_monitor: {
+    platform: "cable_modem_monitor", name: "Cable Modem Monitor", color: "#5e35b1", logo: "__IMG_FILE:cable-modem.svg__",
+    website: "https://github.com/solentlabs/cable_modem_monitor", admin: null, line: "DOCSIS", statusAttr: "docsis_status",
+    anchorIds: true, plainDevice: /^cable modem\b/i,
+    models: [{ id: "cable_modem", name: "Cable modem", re: /./, pic: "generic_tower", fromDevice: true }],
+    keys: {},
+    ids: { boot: /^sensor\..+_last_boot_time$/, reboot: /^button\..+_restart_modem$/ },
+  },
+};
+
+// Link state of each state of the Cable Modem Monitor status sensor: [pill class, label key]. Locked and answering
+// (ICMP Blocked: answering over TCP only) is online; a partial lock or a modem that answers only to ping is degraded; no
+// lock, no signal or no answer at all is offline; a login or parsing failure says nothing about the line (unavailable).
+// Any other state (a DOCSIS step title-cased by the integration) is still syncing.
+export const MODEM_LINK = {
+  Operational: ["ok", "online"],
+  "ICMP Blocked": ["ok", "online"],
+  "Partial Lock": ["warn", "degraded"],
+  Degraded: ["warn", "degraded"],
+  "Not Locked": ["crit", "offline"],
+  "No Signal": ["crit", "offline"],
+  Unreachable: ["crit", "offline"],
+  Unresponsive: ["crit", "offline"],
+  "Auth Failed": ["off", "unavailable"],
+  "Parser Error": ["off", "unavailable"],
 };
 
 // Internet providers that ship a box supported through another integration (its model's `brand`): their name,

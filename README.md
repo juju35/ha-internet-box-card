@@ -35,10 +35,11 @@
   <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/sagemcom.svg" alt="Sagemcom" height="40">&nbsp;&nbsp;&nbsp;
   <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/huawei.svg" alt="Huawei" height="40">&nbsp;&nbsp;&nbsp;
   <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/zte.svg" alt="ZTE" height="40">&nbsp;&nbsp;&nbsp;
-  <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/starlink.svg" alt="Starlink" height="40">
+  <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/starlink.svg" alt="Starlink" height="40">&nbsp;&nbsp;&nbsp;
+  <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/cable-modem.svg" alt="Cable modem" height="40">
 </p>
 
-Lovelace cards for Home Assistant to monitor an internet box at a glance: download / upload rates, connection, temperatures, fans, storage, Wi-Fi, missed calls and connected devices. They work with the **Freebox**, **Livebox** (Orange, KPN), **SFR Box**, **Bbox** (Bouygues Telecom), **FRITZ!Box**, **Vodafone Station**, **Swisscom Internet-Box**, **Sagemcom F@st** (Proximus, KPN, Telekom, BT, Bell…), **Huawei LTE**, **ZTE Hyperbox** and **Starlink** integrations ([by country](#supported-integrations)); each section shows only what the box's integration exposes.
+Lovelace cards for Home Assistant to monitor an internet box at a glance: download / upload rates, connection, temperatures, fans, storage, Wi-Fi, missed calls and connected devices. They work with the **Freebox**, **Livebox** (Orange, KPN), **SFR Box**, **Bbox** (Bouygues Telecom), **FRITZ!Box**, **Vodafone Station**, **Swisscom Internet-Box**, **Sagemcom F@st** (Proximus, KPN, Telekom, BT, Bell…), **Huawei LTE**, **ZTE Hyperbox**, **Starlink** and **Cable Modem Monitor** (DOCSIS cable modems) integrations ([by country](#supported-integrations)); each section shows only what the box's integration exposes.
 
 Entities are **discovered automatically**, you don't have to pick them one by one.
 
@@ -130,13 +131,16 @@ Each section shows only what the integration exposes. Built-in integrations ship
 |---|---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/sagemcom.svg" alt="" width="16"> [Sagemcom F@st](https://github.com/imicknl/ha-sagemcom-fast) (custom) | Bell (Canada): Home Hub 3000 (F@st 5566), Home Hub 4000 (F@st 5689); Optus (Australia): F@st 3864 | Connected devices, reboot |
 
-### Any country: 4G / 5G and satellite
+<a id="any-country-4g--5g-and-satellite"></a>
+
+### Any country: 4G / 5G, satellite and cable
 
 | Integration | Boxes | Discovered |
 |---|---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/generic-mobile.svg" alt="" width="16"> [Huawei LTE](https://www.home-assistant.io/integrations/huawei_lte/) (built in) | Huawei 4G / 5G routers (B535, B818, H122…), whatever the mobile operator | Download / upload rates, mobile connection, WAN IPv4 / IPv6, uptime, Wi-Fi state (read only), connected devices, reboot |
 | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/zte.svg" alt="" width="16"> [ZTE Hyperbox](https://github.com/timniklas/hass-zte_hyperbox) (custom) | ZTE MC8810 Hyperbox 5G Lite | Download / upload rates, connection and reboot, recognised by their kind (data rate, connectivity, restart) as the card does not know the integration's own keys |
 | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/starlink.svg" alt="" width="16"> [Starlink](https://www.home-assistant.io/integrations/starlink/) (built in) | Starlink dish | Download / upload throughput, connectivity, uptime (last restart), reboot |
+| <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/cable-modem.svg" alt="" width="16"> [Cable Modem Monitor](https://github.com/solentlabs/cable_modem_monitor) (custom) | DOCSIS cable modems of any provider (Rogers, Shaw, Comcast Xfinity, Cox, Spectrum, Vodafone Kabel…) | Modem status (DOCSIS lock and health: online, degraded, offline), uptime (last boot time), firmware, reboot. The integration has no throughput sensor: to show rates, set your own sensors with the `entities` option (`rate_down`, `rate_up`), for example a Derivative helper of *Total Downstream Bytes* |
 
 ## Prerequisites
 
@@ -381,12 +385,14 @@ The integration has no entity for the box, so its model is not known: the Intern
 
 The KPN Experia boxes are Sagemcom F@st gateways, see above.
 
-### Any country: 4G / 5G and satellite
+<a id="any-country-4g--5g-and-satellite-1"></a>
 
-| Huawei LTE | ZTE Hyperbox 5G Lite | Starlink |
-|:---:|:---:|:---:|
-| <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/generic-mobile.svg" alt="Huawei LTE" width="120"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/generic-mobile.svg" alt="ZTE Hyperbox 5G Lite" width="120"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/generic-dish.svg" alt="Starlink" width="120"> |
-| `huawei_lte_router` | `zte_mc8810` | `starlink` |
+### Any country: 4G / 5G, satellite and cable
+
+| Huawei LTE | ZTE Hyperbox 5G Lite | Starlink | Cable modem |
+|:---:|:---:|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/generic-mobile.svg" alt="Huawei LTE" width="120"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/generic-mobile.svg" alt="ZTE Hyperbox 5G Lite" width="120"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/generic-dish.svg" alt="Starlink" width="120"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/generic-tower.svg" alt="Cable modem" width="120"> |
+| `huawei_lte_router` | `zte_mc8810` | `starlink` | `cable_modem` |
 
 ## Screenshots
 
@@ -414,6 +420,7 @@ The full card with what each integration exposes, by country: the Freebox shows 
 | Any | Huawei LTE | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-huawei.png" alt="Huawei LTE card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-huawei-dark.png" alt="Huawei LTE card dark" width="400"> |
 | Any | ZTE Hyperbox | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-zte.png" alt="ZTE Hyperbox card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-zte-dark.png" alt="ZTE Hyperbox card dark" width="400"> |
 | Any | Starlink | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-starlink.png" alt="Starlink card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-starlink-dark.png" alt="Starlink card dark" width="400"> |
+| Any (cable) | Cable modem (Cable Modem Monitor) | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-cable.png" alt="Cable modem card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-cable-dark.png" alt="Cable modem card dark" width="400"> |
 
 ### Mini card
 
@@ -426,7 +433,7 @@ The second row is the mini card after a click on its detail button (top right): 
 
 ## How it works
 
-The cards read the entity and device registries of Home Assistant and keep the entities of the supported box integrations (`freebox`, `livebox`, `sfr_box`, `bbox` (legacy or hass-bbox2) / `custom_bbox`, `fritz`, `vodafone_station`, `swisscom`, `sagemcom_fast`, `huawei_lte`, `zte_hyperbox`, `starlink`). Each box's sensors are recognized by their integration's own translation keys (for the Freebox: `rate_down`, `rate_up`, `missed`, `wifi`, `partition_free_space`, `raid_degraded`), so entity ids translated in another language (for example `sensor.freebox_vitesse_de_telechargement`) and renamed entities are supported. The legacy Bbox integration is a YAML platform without devices nor unique ids, so its sensors are not in the entity registry: they are found in the states by their entity-id suffix (`_currently_used_download_bandwidth`…). The Bouygues Bbox integration (hass-bbox2) shares the `bbox` domain and registers a device, but its sensors have no translation key: the box's own entities are matched by their entity-id suffix (`_download_speed`…). The box picture and the header logo, colour and links follow the detected operator, or the provider of the detected model (Sagemcom F@st and KPN boxes). A box with no rate sensor is found by its restart button (Sagemcom F@st); the Swisscom integration has only the trackers of the connected devices, so the integration itself is the box. On the ZTE Hyperbox, whose keys the card does not know, the rates are the data-rate sensors whose name says download / upload, and the connection and restart entities are found by their device class. A restart button with a translation key of its own is a reconnect button (FRITZ!Box, Vodafone), never taken for the reboot.
+The cards read the entity and device registries of Home Assistant and keep the entities of the supported box integrations (`freebox`, `livebox`, `sfr_box`, `bbox` (legacy or hass-bbox2) / `custom_bbox`, `fritz`, `vodafone_station`, `swisscom`, `sagemcom_fast`, `huawei_lte`, `zte_hyperbox`, `starlink`, `cable_modem_monitor`). Each box's sensors are recognized by their integration's own translation keys (for the Freebox: `rate_down`, `rate_up`, `missed`, `wifi`, `partition_free_space`, `raid_degraded`), so entity ids translated in another language (for example `sensor.freebox_vitesse_de_telechargement`) and renamed entities are supported. The legacy Bbox integration is a YAML platform without devices nor unique ids, so its sensors are not in the entity registry: they are found in the states by their entity-id suffix (`_currently_used_download_bandwidth`…). The Bouygues Bbox integration (hass-bbox2) shares the `bbox` domain and registers a device, but its sensors have no translation key: the box's own entities are matched by their entity-id suffix (`_download_speed`…). The box picture and the header logo, colour and links follow the detected operator, or the provider of the detected model (Sagemcom F@st and KPN boxes). A box with no rate sensor is found by its restart button (Sagemcom F@st); the Swisscom integration has only the trackers of the connected devices, so the integration itself is the box. On the ZTE Hyperbox, whose keys the card does not know, the rates are the data-rate sensors whose name says download / upload, and the connection and restart entities are found by their device class. A restart button with a translation key of its own is a reconnect button (FRITZ!Box, Vodafone), never taken for the reboot. Cable Modem Monitor's entities have no translation key either: the modem is found by its status sensor, told by its `docsis_status` attribute, whose state gives the status pill; its last boot time and restart button are matched by their entity-id suffix.
 
 The box itself is the device of the download rate sensor (on a Livebox fibre line, which has no `down_rate` / `up_rate` sensor, the rates of the `WAN_GPON`, `WAN_SFP`, `veip0`, `Optical ONT` (Livebox 4 behind an external ONT) or `fiber` interface statistics sensors, never those of the Wi-Fi, Ethernet or DS-Lite interfaces; since the Livebox integration 3.0.0 they share the `interface_rate_rx` / `interface_rate_tx` key and the interface is read from the entity id). A Livebox without any of these rate sensors is still found by its WAN status binary sensor (`connectivity`) or its restart button (`restart_btn`); its fibre line is recognised from its `fiber_rx` / `fiber_tx` / `fiber_power_*` sensors when the WAN status reports no usable `link_type`. The Livebox missed calls are counted from the `callmissed` binary sensor's `missed_calls` list (its `callers` sensor counts every call, missed or not, and is only a fallback filtered on the missed ones). Temperature and fan sensors are recognized by their `temperature` device class and `rpm` unit, disk partitions by their parent device, and connected devices by the config entry they share with the box (with a single box, the connected devices trackers that have no device are counted too). The **mark calls as read** and **reboot** buttons are found by their translation key (the reboot button also by its `restart` device class). On a Freebox, the connection type, IP addresses and uptime come from the attributes of its `device_tracker`. The connection status comes from the integration's connectivity binary sensors when it has some (Livebox `connectivity` with its `link_type` attribute; SFR Box `wan_status`, else `dsl_status` / `ftth_status`, with the `dsl_training`, `dsl_line_status` and `net_infra` sensors), else from the box's `device_tracker` (Freebox). The Freebox integration gives the boot date without a time zone, in the system time zone of the Home Assistant process, and the card reads it in the time zone of Home Assistant (**Settings → System → General**). Both match on Home Assistant OS and Supervised; in a Docker container, start Home Assistant with `TZ` set to the same time zone (for example `-e TZ=Europe/Paris`), otherwise the uptime is off by the UTC offset. When the registry is not available, English Freebox entity ids (`sensor.freebox_download_speed`…) are used as a fallback.
 
