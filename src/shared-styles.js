@@ -820,8 +820,10 @@ export class InternetBoxBase extends HTMLElement {
       return { entity: real.entity_id, cls: "crit", key: "offline", type };
     }
     // A modem status sensor (Cable Modem Monitor): its state, from the DOCSIS lock and the health probes.
+    // Unavailable when the integration cannot poll the modem.
     const modem = this._s(sc.modem);
-    if (modem && !noValue(modem)) {
+    if (modem) {
+      if (noValue(modem)) return { entity: modem.entity_id, cls: "off", key: "unavailable", type };
       const [cls, key] = MODEM_LINK[modem.state] || ["warn", "syncing"];
       return { entity: modem.entity_id, cls, key, type };
     }
@@ -872,7 +874,7 @@ export class InternetBoxBase extends HTMLElement {
     const op = brandOf(box, c);
     const router = this._s(box.scalars.router);
     const firmware = box.device?.sw_version || router?.attributes?.firmware_version;
-    const devName = deviceName(box.device);
+    const devName = op.plainDevice?.test(deviceName(box.device) || "") ? null : deviceName(box.device);
     const name = c.title || model?.name || devName || op.name;
     const adminUrl = /^https?:\/\//i.test(c.admin_url || "") ? c.admin_url : op.admin || box.device?.configuration_url || "";
     // The device name is left out when the title already contains it ("Huawei B535-232" over "B535-232").

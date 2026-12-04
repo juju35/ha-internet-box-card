@@ -36,7 +36,7 @@ export default {
   offline: "Извън линия",
   syncing: "Синхронизиране",
   line_fault: "Повреда на линията",
-  degraded: "Влошен",
+  degraded: "Влошено",
   unavailable: "Недостъпно",
   hours: "ч",
   days: "д",

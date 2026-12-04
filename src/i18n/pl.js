@@ -38,7 +38,7 @@ export default {
   offline: "Offline",
   syncing: "Synchronizacja",
   line_fault: "Awaria linii",
-  degraded: "Zdegradowany",
+  degraded: "Pogorszone",
   unavailable: "Niedostępne",
   hours: "h",
   days: "d",

@@ -899,11 +899,14 @@ export const OPERATORS = {
   },
   // Cable Modem Monitor (cable_modem_monitor, custom): DOCSIS cable modems of any provider (Rogers, Shaw, Comcast,
   // Vodafone Kabel…). No throughput sensor: the modem reports channels, signal and errors. Its entities have hardcoded
-  // English names and no translation key: the status sensor is told by its `docsis_status` attribute (`statusAttr`,
-  // and it marks the box device), the last boot time and the restart button by their entity-id suffix.
+  // English names and no translation key: the status sensor is told by its id or its `docsis_status` attribute
+  // (`statusAttr`), the last boot time and the restart button by their entity-id suffix; each marks the box device
+  // (`anchorIds`), so the modem stays found while its sensors are unavailable. Its default device name ("Cable Modem",
+  // maybe followed by the model or the address) says nothing the header does not: left out (`plainDevice`).
   cable_modem_monitor: {
     platform: "cable_modem_monitor", name: "Cable Modem Monitor", color: "#5e35b1", logo: "__IMG_FILE:cable-modem.svg__",
     website: "https://github.com/solentlabs/cable_modem_monitor", admin: null, line: "DOCSIS", statusAttr: "docsis_status",
+    anchorIds: true, plainDevice: /^cable modem\b/i,
     models: [{ id: "cable_modem", name: "Cable modem", re: /./, pic: "generic_tower", fromDevice: true }],
     keys: {},
     ids: { boot: /^sensor\..+_last_boot_time$/, reboot: /^button\..+_restart_modem$/ },

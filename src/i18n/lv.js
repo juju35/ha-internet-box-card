@@ -36,7 +36,7 @@ export default {
   offline: "Bezsaistē",
   syncing: "Sinhronizē",
   line_fault: "Līnijas kļūme",
-  degraded: "Degradēts",
+  degraded: "Pasliktināts",
   unavailable: "Nav pieejams",
   hours: "h",
   days: "d",

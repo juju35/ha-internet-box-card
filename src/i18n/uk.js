@@ -37,7 +37,7 @@ export default {
   offline: "Не в мережі",
   syncing: "Синхронізація",
   line_fault: "Несправність лінії",
-  degraded: "Деградований",
+  degraded: "Погіршено",
   unavailable: "Недоступно",
   hours: "год",
   days: "дн",

@@ -131,6 +131,8 @@ Each section shows only what the integration exposes. Built-in integrations ship
 |---|---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/sagemcom.svg" alt="" width="16"> [Sagemcom F@st](https://github.com/imicknl/ha-sagemcom-fast) (custom) | Bell (Canada): Home Hub 3000 (F@st 5566), Home Hub 4000 (F@st 5689); Optus (Australia): F@st 3864 | Connected devices, reboot |
 
+<a id="any-country-4g--5g-and-satellite"></a>
+
 ### Any country: 4G / 5G, satellite and cable
 
 | Integration | Boxes | Discovered |
@@ -382,6 +384,8 @@ The integration has no entity for the box, so its model is not known: the Intern
 | `kpn_box_12` |
 
 The KPN Experia boxes are Sagemcom F@st gateways, see above.
+
+<a id="any-country-4g--5g-and-satellite-1"></a>
 
 ### Any country: 4G / 5G, satellite and cable
 
