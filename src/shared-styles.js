@@ -137,6 +137,19 @@ export const textWidth = (el) => {
   const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
   return Math.max(el.scrollWidth, textCtx.measureText(el.textContent.trim()).width + pad);
 };
+// A text's whole width (px, fractional), cut or not: its text measured by a range, which neither the ellipsis nor the
+// box clips — scrollWidth and clientWidth are whole pixels, so a text cut by less than one went unseen.
+export const ibTextWidth = (el) => {
+  let w = 0;
+  try {
+    const range = el.ownerDocument.createRange();
+    range.selectNodeContents(el);
+    w = range.getBoundingClientRect().width;
+  } catch {
+    // No range (an old engine): the box's measures below.
+  }
+  return Math.max(w, el.scrollWidth > el.clientWidth ? el.scrollWidth : el.getBoundingClientRect().width);
+};
 
 export const BANNER_STYLE = `
   .banner { position: relative; overflow: hidden; height: 90px; padding: 0; gap: 0; display: block;
@@ -780,7 +793,7 @@ export class InternetBoxBase extends HTMLElement {
       // Whole: the label not cut and the pill not past the title block (into the picture).
       const whole = chips.every((c) => {
         const tx = c.querySelector(".txt");
-        return (!tx || tx.scrollWidth <= tx.clientWidth + 0.5) && c.getBoundingClientRect().right <= box.right + 0.5;
+        return (!tx || ibTextWidth(tx) <= tx.getBoundingClientRect().width + 0.05) && c.getBoundingClientRect().right <= box.right + 0.5;
       });
       if (whole && box.bottom <= floor + 0.5 && box.top >= banner.getBoundingClientRect().top - 0.5) continue;
       t.classList.add("dot-only");
