@@ -28,9 +28,10 @@ export const FULL_STYLE = `
   .facts > span { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
   .facts .icon { width: 14px; height: 14px; color: var(--secondary-text-color); }
   .facts .speedtest-fact > span { display: inline-flex; align-items: center; gap: 4px; }
-  .facts .run { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; margin-left: 2px; border: none;
-    border-radius: 50%; cursor: pointer; background: transparent; color: inherit; }
-  .facts .run:hover:not([aria-disabled]) { background: color-mix(in srgb, var(--primary-color) 15%, transparent); }
+  .facts .run { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; margin-left: 2px; box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); border-radius: 50%; cursor: pointer;
+    background: transparent; color: inherit; }
+  .facts .run:hover:not([aria-disabled]) { background: color-mix(in srgb, var(--ibc-accent) 8%, transparent); border-color: color-mix(in srgb, var(--ibc-accent) 40%, transparent); }
   .facts .run[aria-disabled] { cursor: progress; }
   .gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 6px; }
   .gauge { display: flex; flex-direction: column; align-items: center; position: relative; }
@@ -65,10 +66,11 @@ export const FULL_STYLE = `
   .tile:has(.reset, .toggle) { padding-right: 6px; }
   .tile .toggle { margin-left: auto; }
   .tile:has(.reset) .v { overflow: hidden; text-overflow: ellipsis; }
-  .tile .reset { margin-left: auto; flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0;
-    border: none; border-radius: 50%; cursor: pointer; color: color-mix(in srgb, var(--c) 60%, var(--primary-text-color));
-    background: color-mix(in srgb, var(--c) 15%, transparent); }
-  .tile .reset:hover { background: color-mix(in srgb, var(--c) 28%, transparent); }
+  /* No filled button (ha-* charter): an outline on a see-through face, the icon in the tile's color. */
+  .tile .reset { margin-left: auto; flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); border-radius: 50%; cursor: pointer;
+    color: color-mix(in srgb, var(--c) 60%, var(--primary-text-color)); background: transparent; }
+  .tile .reset:hover { background: color-mix(in srgb, var(--c) 8%, transparent); border-color: color-mix(in srgb, var(--c) 40%, transparent); }
   .tile .reset .icon { width: 14px; height: 14px; }
   .spin { animation: spin 1.6s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }

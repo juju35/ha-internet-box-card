@@ -143,9 +143,6 @@ export class InternetBoxEditorBase extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      // The pickers of `entities` share their names with no other field: their own labels.
-      this._form.computeLabel = (s) => t(this._hass, this._config, EDITOR_ENTITIES.has(s.name) ? `ent_${s.name}` : s.name);
-      this._form.computeHelper = (s) => (STRINGS.en[`${s.name}_helper`] ? t(this._hass, this._config, `${s.name}_helper`) : undefined);
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
         const config = { ...ev.detail.value, entities: cleanEntities(ev.detail.value.entities) };
@@ -190,11 +187,16 @@ export class InternetBoxEditorBase extends HTMLElement {
       this._form.data = data;
     }
     // The schema is rebuilt on every hass update (every state change) but only handed to the form when its
-    // options (boxes, models, detected model, language) changed, so ha-form does not re-render for nothing.
+    // options (boxes, models, detected model, language) changed, so ha-form does not re-render for nothing. It carries
+    // translated option labels: it is set again once the language's translations have loaded after a first render in
+    // English, with new label functions so that the field names are translated again as well.
     const schema = this._schema();
-    const key = JSON.stringify(schema);
+    const key = JSON.stringify([lang(this._hass, this._config), schema]);
     if (key !== this._schemaKey) {
       this._schemaKey = key;
+      // The pickers of `entities` share their names with no other field: their own labels.
+      this._form.computeLabel = (s) => t(this._hass, this._config, EDITOR_ENTITIES.has(s.name) ? `ent_${s.name}` : s.name);
+      this._form.computeHelper = (s) => (STRINGS.en[`${s.name}_helper`] ? t(this._hass, this._config, `${s.name}_helper`) : undefined);
       this._form.schema = schema;
     }
   }
