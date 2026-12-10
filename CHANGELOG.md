@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.8.1 - 2026-12-10
+
+### Fixes
+- Status pill: a label cut by less than a pixel is now seen — its whole width is measured from its text (fractional), not from the whole-pixel scroll and client widths.
+
 ## 3.8.0 - 2026-12-04
 
 ### Features
