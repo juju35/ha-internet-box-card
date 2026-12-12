@@ -26,10 +26,10 @@ export const MINI_STYLE = `
   .foot .ok .icon { color: color-mix(in srgb, var(--ibc-ok) 60%, var(--primary-text-color)); }
   .foot .warn { color: color-mix(in srgb, var(--ibc-warn) 50%, var(--primary-text-color)); }
   .foot .crit { color: color-mix(in srgb, var(--ibc-crit) 50%, var(--primary-text-color)); }
-  .foot .reset { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; margin-left: 3px; border: none;
-    border-radius: 50%; cursor: pointer; color: color-mix(in srgb, var(--ibc-warn) 60%, var(--primary-text-color));
-    background: color-mix(in srgb, var(--ibc-warn) 15%, transparent); }
-  .foot .reset:hover { background: color-mix(in srgb, var(--ibc-warn) 28%, transparent); }
+  .foot .reset { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; margin-left: 3px; box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); border-radius: 50%; cursor: pointer;
+    color: color-mix(in srgb, var(--ibc-warn) 60%, var(--primary-text-color)); background: transparent; }
+  .foot .reset:hover { background: color-mix(in srgb, var(--ibc-warn) 8%, transparent); border-color: color-mix(in srgb, var(--ibc-warn) 40%, transparent); }
   .foot .reset .icon { width: 12px; height: 12px; }
   .foot .toggle { margin-left: 3px; width: 24px; height: 14px; }
   .foot .toggle::after { width: 7px; height: 7px; }
