@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.9.0 - 2026-12-12
+
+### Features
+- **SFR Box Plus** ([Dujonkev/sfr-box-plus](https://github.com/Dujonkev/sfr-box-plus), `sfr_box_plus`, custom integration for the SFR Box 8): detected as an SFR Box — internet and FTTH status, WAN IPv4 / IPv6, last boot, access network, temperature, Wi-Fi switch and reboot, with the SFR Box drawings and branding. The integration has no throughput sensor, so there is no download / upload traffic (#144).
+
 ## 3.8.2 - 2026-12-10
 
 ### Fixes

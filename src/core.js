@@ -776,6 +776,19 @@ export const OPERATORS = {
       wan: "wan_status", lines: { dsl_status: "DSL", ftth_status: "FTTH" }, training: "dsl_training", line_status: "dsl_line_status", infra: "net_infra",
     },
   },
+  // SFR Box Plus (Dujonkev/sfr-box-plus, custom, local, tested on the SFR Box 8): the same box and API as sfr_box, its
+  // own translation keys. No throughput sensor: the box is found by its "internet" connectivity sensor (the WAN) or
+  // its restart button (no key, device_class restart); the "fiber" connectivity sensor is the FTTH line.
+  sfr_box_plus: {
+    platform: "sfr_box_plus", name: "SFR Box", color: "#e2001a", logo: IMG_SFR,
+    website: "https://www.sfr.fr", admin: "http://192.168.1.1",
+    get models() {
+      return OPERATORS.sfr_box.models;
+    },
+    keys: { wan: "internet", lines: { fiber: "FTTH" }, ip: "wan_ip", ip6: "wan_ipv6", boot: "last_boot", infra: "net_infra", wifi: "wifi" },
+    anchorKeys: ["internet"],
+    anchorRestart: true,
+  },
   bbox: {
     platform: "bbox", name: "Bbox", color: "#1246a0", logo: IMG_BBOX,
     website: "https://www.bouyguestelecom.fr", admin: "https://mabbox.bytel.fr",
