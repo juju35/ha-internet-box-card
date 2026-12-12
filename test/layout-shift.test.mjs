@@ -5,7 +5,7 @@
 // must run. CHROMIUM_PATH points to a local Chromium if needed.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { devices, entities, states } from "../scripts/mock-states.mjs";
+import { devices, entities, NOW, states } from "../scripts/mock-states.mjs";
 import { source } from "./source.mjs";
 const src = source;
 
@@ -41,6 +41,10 @@ const probe = async (tag, config, width) => {
   const page = await browser.newPage({ viewport: { width: 800, height: 1400 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  // The mock box booted at a fixed date before NOW: on the real clock, the uptime shown ("10 d 12 h") turned to the
+  // next hour whenever the 20 updates below (61 s each) crossed it, a real write on an "unrelated" update. A fixed
+  // clock 30 min before NOW keeps the whole run within one hour of uptime (12 h 19 min to 12 h 40 min).
+  await page.clock.setFixedTime(new Date(Date.parse(NOW) - CLOCK_BEFORE_NOW));
   await page.setContent(`<!doctype html><body style="margin:0"><div id="root" style="width:${width}px"></div></body>`);
   if (STUBS) await page.addScriptTag({ content: STUBS });
   await page.addScriptTag({ content: src });
@@ -109,6 +113,8 @@ const probe = async (tag, config, width) => {
   await page.close();
   return { ...r, errors };
 };
+
+const CLOCK_BEFORE_NOW = 30 * 60e3;
 
 const MUTATE = `const set = (id, v) => (states[id] = { ...states[id], state: String(v) });
 set("sensor.freebox_download_speed", 1000 + ((i * 7919) % 90000));
