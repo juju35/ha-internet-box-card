@@ -151,6 +151,44 @@ test("boxes of other operators are discovered from their own entity keys", () =>
   assert.equal(sfr.scalars.reboot, "button.s_reboot");
   assert.deepEqual([...sfr.temps].map((t) => t.id), ["sensor.s_temp"]);
 
+  // SFR Box Plus (sfr_box_plus, #144): no rate sensor, found by its "internet" sensor; its own keys, SFR branding.
+  const spDevices = { sp: { id: "sp", name: "SFR Box", model: "BOX8F-UBE-r0", config_entries: ["e"] } };
+  const spEnt = (id, key) => ({ entity_id: id, platform: "sfr_box_plus", translation_key: key, device_id: "sp" });
+  const spEntities = {
+    "binary_sensor.sp_internet": spEnt("binary_sensor.sp_internet", "internet"),
+    "binary_sensor.sp_fiber": spEnt("binary_sensor.sp_fiber", "fiber"),
+    "sensor.sp_ip": spEnt("sensor.sp_ip", "wan_ip"),
+    "sensor.sp_boot": spEnt("sensor.sp_boot", "last_boot"),
+    "sensor.sp_infra": spEnt("sensor.sp_infra", "net_infra"),
+    "sensor.sp_temp": spEnt("sensor.sp_temp", "temperature"),
+    "switch.sp_wifi": spEnt("switch.sp_wifi", "wifi"),
+    "button.sp_reboot": spEnt("button.sp_reboot", null),
+  };
+  const spStates = {
+    "binary_sensor.sp_internet": st("on", { device_class: "connectivity" }),
+    "binary_sensor.sp_fiber": st("on", { device_class: "connectivity" }),
+    "sensor.sp_ip": st("203.0.113.7"),
+    "sensor.sp_boot": st("2026-12-01T08:00:00+00:00", { device_class: "timestamp" }),
+    "sensor.sp_infra": st("ftth"),
+    "sensor.sp_temp": st("52", { device_class: "temperature" }),
+    "switch.sp_wifi": st("on"),
+    "button.sp_reboot": st("unknown", { device_class: "restart" }),
+  };
+  const spHass = { states: spStates, entities: spEntities, devices: spDevices };
+  assert.deepEqual([...listBoxes(spHass)].map((b) => b.value), ["sp"]);
+  const sp = discover(spHass, "sp");
+  assert.equal(sp.operator.name, "SFR Box");
+  assert.equal(sp.operator.platform, "sfr_box_plus");
+  assert.deepEqual(
+    { ...sp.scalars },
+    {
+      wan: "binary_sensor.sp_internet", line: "binary_sensor.sp_fiber", ip: "sensor.sp_ip", boot: "sensor.sp_boot",
+      infra: "sensor.sp_infra", wifi: "switch.sp_wifi", reboot: "button.sp_reboot",
+    },
+  );
+  assert.equal(sp.lineType, "FTTH");
+  assert.deepEqual([...sp.temps].map((t) => t.id), ["sensor.sp_temp"]);
+
   // Bbox: legacy integration with no translation keys, discovered by entity-id suffix.
   const bbDevices = { bb: { id: "bb", name: "Bbox", config_entries: ["e"] } };
   const bbEntities = {
