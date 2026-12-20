@@ -61,6 +61,7 @@ Entities are **discovered automatically**, you don't have to pick them one by on
 - The last speed test of the [Speedtest.net](https://www.home-assistant.io/integrations/speedtestdotnet/) or [Fast.com](https://www.home-assistant.io/integrations/fastdotcom/) integration (download, upload, ping) next to the uptime, found automatically, or of another speed test (LibreSpeed…) set in `entities`, with a button that runs a new test (its icon turns while it runs)
 - Sensors of your choice for the box's values and the speed test, in YAML or in the visual editor
 - Download / upload rates, in bytes (kB/s, MB/s) or bits (kb/s, Mb/s), with their last 24 hours drawn behind each tile, on the full card and the mini card (recorder statistics)
+- Internet outages history (`show_outages`): the availability of the month, its number of outages and the longest one, a calendar of the month (a tile a day: green without outage, amber under 5 min, orange under 30 min, red longer), the last three outages (date, length, a line cut or a restart of the box) and a foldable **Downtime · 12 months** section (a bar a month and the availability over the year), from the recorder history of the internet link; the banner's ground strip becomes the month (a segment a day, today outlined), and during an outage the pill reads "Offline · 12 min" and the subtitle "Outage since 21:12"
 - Temperature gauges and fans speed
 - Storage: free space of the disk partitions and RAID status
 - Services: Wi-Fi state, missed calls and connected devices (the mini card footer always shows the missed calls, orange when there are some)
@@ -215,6 +216,8 @@ show_network: true
 show_system: true
 show_storage: true
 show_services: true
+show_outages: true
+outage_entity: binary_sensor.livebox_wan_status
 temp_warning: 70
 temp_critical: 85
 disk_warning: 80
@@ -262,6 +265,8 @@ language: fr
 | `illustration_theme` | both | `auto` | Picture of the illustrated header: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `show_network` | both | `true` | Download / upload rates (and IPv4, uptime on the full card) |
 | `show_history` | both | `true` | 24 h curve behind the download / upload tiles, from the recorder's 5-minute statistics (rate sensors with a `state_class`), on a time axis: the curve breaks where the recorder has no data |
+| `show_outages` | both | `false` | Internet outages history (full card, and the mini card's detail view): month availability, outages and longest, calendar of the month, the last outages and the foldable twelve months, from the recorder history of the link entity, fetched again every 5 minutes; the banner's ground strip shows the month. An outage is the link entity's offline state (a WAN / connectivity binary sensor `off`, the router tracker `not_home`, the modem `offline`); one with a boot of the box within it or 2 minutes after is a restart, else a line cut. Days and months older than the recorder's history (10 days by default, `purge_keep_days`) show as "no data" |
+| `outage_entity` | both | Status pill's entity | Entity whose history tells the outages: a WAN or connectivity `binary_sensor`, the router's `device_tracker`, or a status `sensor` (`online` / `offline`) |
 | `show_system` | both | `true` | Temperatures and fans (hottest temperature on the mini card) |
 | `show_storage` | both | `true` | Disk partitions and RAID status |
 | `show_speedtest` | both | `true` | The last speed test in the network section (download, upload and ping, in the rate unit chosen; its time on hover), with a button that runs a new one: Speedtest.net's and Fast.com's sensors are refreshed (their integration runs a test), another speed test's needs `entities.speedtest.run`; its icon turns until the new results, 3 minutes at most: the [Speedtest.net](https://www.home-assistant.io/integrations/speedtestdotnet/) integration's, else [Fast.com](https://www.home-assistant.io/integrations/fastdotcom/)'s (download only), or the sensors of `entities.speedtest` |
@@ -422,6 +427,16 @@ The full card with what each integration exposes, by country: the Freebox shows 
 | Any | ZTE Hyperbox | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-zte.png" alt="ZTE Hyperbox card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-zte-dark.png" alt="ZTE Hyperbox card dark" width="400"> |
 | Any | Starlink | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-starlink.png" alt="Starlink card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-starlink-dark.png" alt="Starlink card dark" width="400"> |
 | Any (cable) | Cable modem (Cable Modem Monitor) | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-cable.png" alt="Cable modem card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-cable-dark.png" alt="Cable modem card dark" width="400"> |
+
+### Outages history
+
+With `show_outages: true`: the month as a calendar, the last outages and the twelve months folded (first row), then unfolded (second row); the third row is the banner during an outage, the fibre cut and today red on the month strip.
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-outages.png" alt="outages history" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-outages-dark.png" alt="outages history, dark theme" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-outages-months.png" alt="outages history, twelve months unfolded" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-outages-months-dark.png" alt="outages history, twelve months unfolded, dark theme" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-outage-now.png" alt="banner during an outage" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-outage-now-dark.png" alt="banner during an outage, dark theme" width="400"> |
 
 ### Mini card
 
