@@ -5,6 +5,7 @@ import "./i18n/strings.js";
 import "./core.js";
 import "./helpers.js";
 import "./entity-discovery.js";
+import "./outages.js";
 import "./shared-styles.js";
 import "./full-card.js";
 import "./mini-card.js";

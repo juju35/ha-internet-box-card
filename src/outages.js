@@ -1,0 +1,125 @@
+// ---------------------------------------------------------------------------
+// Outages history: the internet link's state history from the recorder, cut into outages, laid on the days of the
+// month and the last twelve months, in Home Assistant's time zone.
+// ---------------------------------------------------------------------------
+import { MODEM_LINK } from "./core.js";
+import { parseDate, tzOffset } from "./helpers.js";
+
+// Fetched again every 5 minutes; an outage under 30 minutes is a short one (amber), longer a long one (red). A boot
+// of the box within 2 minutes of an outage makes it a restart, not a line cut.
+export const OUT_REFRESH = 5 * 60000;
+export const OUT_TINY = 5 * 60000;
+export const OUT_SHORT = 30 * 60000;
+export const OUT_BOOT_SLACK = 2 * 60000;
+export const OUT_MONTHS = 12;
+
+/** Year, month (0-11) and day of an instant in `tz` (Home Assistant's time zone; the browser's without one). */
+export const outParts = (ms, tz) => {
+  const off = tz ? tzOffset(tz, ms) : -new Date(ms).getTimezoneOffset();
+  const d = new Date(ms + off * 60e3);
+  return { y: d.getUTCFullYear(), mo: d.getUTCMonth(), d: d.getUTCDate() };
+};
+
+/** Midnight of a calendar day in `tz` (months and days out of range roll over, as with Date.UTC). */
+export const outWall = (y, mo, d, tz) => {
+  const day = new Date(Date.UTC(y, mo, d)).toISOString().slice(0, 19);
+  return tz ? parseDate(day, tz) : new Date(y, mo, d).getTime();
+};
+
+/** Whether a state of the link entity means the internet is down: true, false, or null for no value. A WAN or line
+ *  binary sensor is down when off, a router tracker when away, a cable modem on its offline states. */
+export const outDown = (id, state) => {
+  if (state === undefined || state === null || state === "unavailable" || state === "unknown" || state === "") return null;
+  const domain = String(id).split(".")[0];
+  if (domain === "binary_sensor") return state === "off";
+  if (domain === "device_tracker") return state === "not_home";
+  if (MODEM_LINK[state]) return MODEM_LINK[state][0] === "crit";
+  return state === "off" || state === "offline" || state === "disconnected";
+};
+
+/** Time (ms) and state of a history row: the compressed rows of `minimal_response` ({ s, lu | lc } in seconds) or full
+ *  states ({ state, last_changed }). */
+export const outRow = (r) => {
+  const at = r.lu ?? r.lc;
+  return { at: at !== undefined ? at * 1000 : Date.parse(r.last_changed ?? r.last_updated), state: r.s ?? r.state };
+};
+
+/** The outages of a state history: { start, end, open } in time order (an outage still running ends now, open), and
+ *  `from`, the first instant the history knows (null without any row). */
+export const outSpans = (rows, id, now) => {
+  const list = (rows || []).map(outRow).filter((r) => Number.isFinite(r.at)).sort((a, b) => a.at - b.at);
+  const spans = [];
+  let start = null;
+  for (const r of list) {
+    const down = outDown(id, r.state);
+    if (down && start === null) start = r.at;
+    else if (!down && start !== null) {
+      spans.push({ start, end: r.at, open: false });
+      start = null;
+    }
+  }
+  if (start !== null) spans.push({ start, end: now, open: true });
+  return { spans, from: list.length ? list[0].at : null };
+};
+
+/** "restart" when the box booted around the outage (`boots`: boot instants in ms), else "line". */
+export const outCause = (span, boots) => (boots.some((b) => b >= span.start - OUT_BOOT_SLACK && b <= span.end + OUT_BOOT_SLACK) ? "restart" : "line");
+
+// Time down within [a, b).
+const outWithin = (spans, a, b) => spans.reduce((n, s) => n + Math.max(0, Math.min(s.end, b) - Math.max(s.start, a)), 0);
+
+/** The month of `now` day by day: each day's time down and its level (none, tiny, short, long, future, nodata), the
+ *  month's availability (over the time the history covers), its outages, the longest one, and today's index. */
+export const outMonth = (spans, from, now, tz) => {
+  const p = outParts(now, tz);
+  const days = [];
+  for (let d = 1; ; d++) {
+    const start = outWall(p.y, p.mo, d, tz);
+    if (outParts(start, tz).mo !== p.mo) break;
+    const end = outWall(p.y, p.mo, d + 1, tz);
+    const down = outWithin(spans, start, Math.min(end, now));
+    let level = "none";
+    if (start > now) level = "future";
+    else if (from === null || end <= from) level = "nodata";
+    else if (down > 0) {
+      // The day's level is its longest outage: under 5 min, under 30 min, longer.
+      const top = Math.max(...spans.filter((s) => s.start < end && s.end > start).map((s) => s.end - s.start));
+      level = top >= OUT_SHORT ? "long" : top >= OUT_TINY ? "short" : "tiny";
+    }
+    days.push({ d, start, down, level });
+  }
+  const start = days[0].start;
+  const end = outWall(p.y, p.mo + 1, 1, tz);
+  const seen = from === null ? 0 : Math.max(0, now - Math.max(start, from));
+  const down = outWithin(spans, start, now);
+  const inMonth = spans.filter((s) => s.end > start && s.start < end);
+  const longest = inMonth.reduce((a, s) => (!a || s.end - s.start > a.end - a.start ? s : a), null);
+  return { days, today: p.d - 1, availability: seen ? Math.max(0, 1 - down / seen) : null, count: inMonth.length, longest, start };
+};
+
+/** The last twelve months, this one last: the time down in each and whether the history covers it, and the
+ *  availability over the whole time it covers. */
+export const outYear = (spans, from, now, tz) => {
+  const p = outParts(now, tz);
+  const months = [];
+  let seen = 0;
+  let down = 0;
+  for (let k = OUT_MONTHS - 1; k >= 0; k--) {
+    const start = outWall(p.y, p.mo - k, 1, tz);
+    const end = Math.min(now, outWall(p.y, p.mo - k + 1, 1, tz));
+    const covered = from !== null && end > from;
+    const d = covered ? outWithin(spans, start, end) : 0;
+    if (covered) {
+      seen += end - Math.max(start, from);
+      down += d;
+    }
+    months.push({ start, down: d, covered });
+  }
+  return { months, availability: seen ? Math.max(0, 1 - down / seen) : null };
+};
+
+/** Start of the history asked for: the first day of the month eleven months ago. */
+export const outFrom = (now, tz) => {
+  const p = outParts(now, tz);
+  return outWall(p.y, p.mo - (OUT_MONTHS - 1), 1, tz);
+};
