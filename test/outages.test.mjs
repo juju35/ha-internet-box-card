@@ -1,0 +1,165 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { load } from "./load.mjs";
+
+const { outDown, outSpans, outMonth, outYear, outCause, outFrom, outParts, InternetBoxCard } = load("internet-box-card.js", [
+  "outDown",
+  "outSpans",
+  "outMonth",
+  "outYear",
+  "outCause",
+  "outFrom",
+  "outParts",
+  "InternetBoxCard",
+]);
+const json = (v) => JSON.parse(JSON.stringify(v));
+const H = 36e5;
+const NOW = Date.UTC(2026, 9, 20, 12); // 20 Oct 2026, 12:00 UTC
+const row = (ms, s) => ({ s, lu: ms / 1000 });
+
+test("outages: the link's states, a WAN sensor off, a router away, a modem offline", () => {
+  assert.equal(outDown("binary_sensor.wan", "off"), true);
+  assert.equal(outDown("binary_sensor.wan", "on"), false);
+  assert.equal(outDown("device_tracker.box", "not_home"), true);
+  assert.equal(outDown("device_tracker.box", "home"), false);
+  assert.equal(outDown("sensor.modem", "No Signal"), true);
+  assert.equal(outDown("sensor.modem", "Operational"), false);
+  assert.equal(outDown("binary_sensor.wan", "unavailable"), null);
+});
+
+test("outages: spans from the history (compressed rows), one still running ends now", () => {
+  const rows = [row(NOW - 50 * H, "on"), row(NOW - 30 * H, "off"), row(NOW - 29 * H, "on"), row(NOW - 2 * H, "off")];
+  const { spans, from } = outSpans(rows, "binary_sensor.wan", NOW);
+  assert.equal(from, NOW - 50 * H);
+  assert.deepEqual(json(spans), [
+    { start: NOW - 30 * H, end: NOW - 29 * H, open: false },
+    { start: NOW - 2 * H, end: NOW, open: true },
+  ]);
+  assert.deepEqual(json(outSpans([], "binary_sensor.wan", NOW)), { spans: [], from: null });
+});
+
+test("outages: the month day by day, in Home Assistant's time zone, its availability over the history", () => {
+  const tz = "Pacific/Auckland";
+  // 20 Oct 12:00 UTC is 21 Oct 01:00 in Auckland: today is the 21st there.
+  assert.equal(outParts(NOW, tz).d, 21);
+  const spans = [
+    { start: Date.UTC(2026, 9, 2, 10), end: Date.UTC(2026, 9, 2, 10, 47), open: false },
+    { start: Date.UTC(2026, 9, 9, 3), end: Date.UTC(2026, 9, 9, 3, 6), open: false },
+  ];
+  const m = outMonth(spans, Date.UTC(2026, 8, 1), NOW, "UTC");
+  assert.equal(m.days.length, 31);
+  assert.equal(m.today, 19);
+  assert.equal(m.days[1].level, "long", "47 min on the 2nd");
+  assert.equal(m.days[8].level, "short", "6 min on the 9th");
+  const tiny = outMonth([{ start: Date.UTC(2026, 9, 4, 1), end: Date.UTC(2026, 9, 4, 1, 3), open: false }], Date.UTC(2026, 8, 1), NOW, "UTC");
+  assert.equal(tiny.days[3].level, "tiny", "3 min on the 4th");
+  assert.equal(m.days[2].level, "none");
+  assert.equal(m.days[25].level, "future");
+  assert.equal(m.count, 2);
+  assert.equal(m.longest.start, spans[0].start);
+  const seen = NOW - Date.UTC(2026, 9, 1);
+  assert.ok(Math.abs(m.availability - (1 - (53 * 60e3) / seen)) < 1e-9);
+  // History from the 10th: the days before have no data, the availability counts from there.
+  const late = outMonth([], Date.UTC(2026, 9, 10, 12), NOW, "UTC");
+  assert.equal(late.days[5].level, "nodata");
+  assert.equal(late.days[11].level, "none");
+  assert.equal(late.availability, 1);
+});
+
+test("outages: twelve months, the months before the history not covered; the history asked from 11 months back", () => {
+  const spans = [{ start: Date.UTC(2026, 7, 14, 9), end: Date.UTC(2026, 7, 14, 11), open: false }];
+  const y = outYear(spans, Date.UTC(2026, 5, 1), NOW, "UTC");
+  assert.equal(y.months.length, 12);
+  assert.equal(y.months[11].start, Date.UTC(2026, 9, 1));
+  assert.equal(y.months[9].down, 2 * H, "August");
+  assert.equal(y.months[6].covered, false, "May");
+  assert.equal(y.months[7].covered, true, "June");
+  assert.equal(outFrom(NOW, "UTC"), Date.UTC(2025, 10, 1));
+});
+
+test("outages: a boot around an outage makes it a restart", () => {
+  const s = { start: 1000e3, end: 1300e3 };
+  assert.equal(outCause(s, [1100e3]), "restart");
+  assert.equal(outCause(s, [1300e3 + 60e3]), "restart");
+  assert.equal(outCause(s, [5000e3]), "line");
+});
+
+const devices = { router: { id: "router", name: "Freebox v9 (r1)", model_id: "fbxgw9-r1", config_entries: ["e"] } };
+const entities = {
+  "sensor.down": { entity_id: "sensor.down", platform: "freebox", device_id: "router", translation_key: "rate_down" },
+  "device_tracker.router": { entity_id: "device_tracker.router", platform: "freebox", device_id: "router" },
+};
+const hassWith = (calls, rows) => ({
+  states: {
+    "sensor.down": { entity_id: "sensor.down", state: "100", attributes: { unit_of_measurement: "kB/s" } },
+    "device_tracker.router": { entity_id: "device_tracker.router", state: "home", attributes: { connection_type: "ftth" } },
+  },
+  entities,
+  devices,
+  language: "en",
+  config: { time_zone: "UTC" },
+  callWS: async (msg) => {
+    calls.push(msg);
+    if (msg.type === "history/history_during_period") return { "device_tracker.router": rows };
+    return {};
+  },
+});
+
+test("card: off by default, no history asked; with show_outages, the section, the month on the ground strip", async () => {
+  const calls = [];
+  const rows = [row(Date.now() - 400 * H, "home"), row(Date.now() - 3 * H, "not_home"), row(Date.now() - 3 * H + 40 * 60e3, "home")];
+  const off = new InternetBoxCard();
+  off._config = { box: "router" };
+  off._hass = hassWith(calls, rows);
+  assert.doesNotMatch(off._render(), /class="ground g-month"|data-action="outfold"/);
+  assert.equal(calls.filter((c) => c.type === "history/history_during_period").length, 0);
+
+  const el = new InternetBoxCard();
+  el._config = { box: "router", show_outages: true, show_history: false };
+  el._hass = hassWith(calls, rows);
+  el._update = () => {
+    el.html = el._render();
+  };
+  el._update();
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  const asked = calls.find((c) => c.type === "history/history_during_period");
+  assert.deepEqual(json(asked.entity_ids), ["device_tracker.router"]);
+  assert.equal(asked.minimal_response, true);
+  const html = el.html;
+  assert.match(html, /class="ground g-month"/);
+  assert.match(html, /class="gm-today"/);
+  assert.match(html, /<div class="section-title">.*Outages/);
+  assert.match(html, /Availability/);
+  assert.match(html, /Last outages/);
+  assert.match(html, /Connection lost/);
+  assert.match(html, /class="fold" data-action="outfold" aria-expanded="false"/);
+  assert.doesNotMatch(html, /class="ybars"/, "folded");
+  el._outOpen = true;
+  el._update();
+  assert.match(el.html, /class="ybars"/);
+  assert.match(el.html, /aria-expanded="true"/);
+});
+
+test("card: an outage running now is red today and shown as ongoing", async () => {
+  const calls = [];
+  const rows = [row(Date.now() - 400 * H, "home"), row(Date.now() - 20 * 60e3, "not_home")];
+  const el = new InternetBoxCard();
+  el._config = { box: "router", show_outages: true, show_history: false };
+  el._hass = hassWith(calls, rows);
+  el._hass.states["device_tracker.router"].state = "not_home";
+  el._update = () => {
+    el.html = el._render();
+  };
+  el._update();
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  const out = el._outCalc.data;
+  assert.equal(out.down, true);
+  assert.match(el.html, /Ongoing/);
+  const today = out.month.today;
+  assert.match(el.html, new RegExp(`<span class="long"[^>]*>${today + 1}<`));
+  // The banner: "Offline · 20 min" and "Outage since …" under the title.
+  assert.match(el.html, /Offline · 20 min/);
+  assert.match(el.html, /Outage since \d\d:\d\d/);
+});
