@@ -2,7 +2,8 @@
 // Shared styles
 // ---------------------------------------------------------------------------
 import { ICONS, MODEM_LINK, PIC_FIT, modelPic, sceneSvg } from "./core.js";
-import { CONFIRM_GUARD_MS, bootSec, esc, fireMoreInfo, fmtRate, level, lineIcon, lineOf, missedCount, morph, noValue, normalizeConfig, sameSig, svgIcon, t, threshold, tn, toBps, uptimeSec } from "./helpers.js";
+import { OUT_REFRESH, outCause, outFrom, outMonth, outRow, outSpans, outYear } from "./outages.js";
+import { CONFIRM_GUARD_MS, bootSec, esc, fireMoreInfo, fmtRate, fmtUptime, level, lineIcon, lineOf, missedCount, morph, noValue, normalizeConfig, numLang, parseDate, sameSig, svgIcon, t, threshold, tn, toBps, uptimeSec } from "./helpers.js";
 import { SPEEDTEST_RUN_MS, boxFor, boxModel, brandOf, deviceName, discoverSpeedtest, runService } from "./entity-discovery.js";
 
 export const BASE_STYLE = `
@@ -229,6 +230,13 @@ export const BANNER_STYLE = `
   .g-netdown { background: #5a6370; background-image: repeating-linear-gradient(90deg, #e5484d 0 6px, transparent 6px 16px);
                background-size: 100% 2px; background-repeat: no-repeat; background-position: 0 50%; box-shadow: inset 0 2px 0 #77808c; }
   .night .g-netdown { background-color: #2c323b; box-shadow: inset 0 2px 0 #3a414c; }
+  /* With the outages section: the strip is the month, a segment a day in the colour of its outages, today outlined. */
+  .g-month { background: #1e3a5f; box-shadow: inset 0 2px 0 #2f5a8a; }
+  .night .g-month { background: #0f1d33; box-shadow: inset 0 2px 0 #1e3a5f; }
+  .g-month svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .gm { fill: #2f5a8a; } .night .gm { fill: #1e3a5f; }
+  .gm.none { fill: #43a047; } .gm.tiny { fill: #f5c542; } .gm.short { fill: #fb8c3c; } .gm.long { fill: #e5484d; }
+  .gm-today { fill: none; stroke: #fff; stroke-width: 1; }
   @keyframes sc-flow { to { stroke-dashoffset: -30; } }
   @keyframes sc-blink { 50% { opacity: .2; } }
   @keyframes sc-packet { from { offset-distance: 0%; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
@@ -386,6 +394,11 @@ export class InternetBoxBase extends HTMLElement {
       if (action?.dataset.action === "wifi") return this._toggleWifi();
       // The speed test button starts a test (nothing while one runs).
       if (action?.dataset.action === "speedtest") return this._runSpeedtest();
+      // The outages' twelve months fold and unfold.
+      if (action?.dataset.action === "outfold") {
+        this._outOpen = !this._outOpen;
+        return this._update();
+      }
       const press = path.find((n) => n.dataset?.press);
       if (press) {
         this._press(press.dataset.press);
@@ -696,7 +709,7 @@ export class InternetBoxBase extends HTMLElement {
     const sp = discoverSpeedtest(h, this._config);
     for (const id of Object.values(sp || {})) sig.push(h.states[id]);
     sig.push(this._speedtestRunning(sp));
-    if (this._s(box.scalars.router)?.attributes?.uptime || box.scalars.boot) sig.push(Math.floor(Date.now() / 60e3));
+    if (this._s(box.scalars.router)?.attributes?.uptime || box.scalars.boot || this._config.show_outages) sig.push(Math.floor(Date.now() / 60e3));
     return sig;
   }
 
@@ -729,6 +742,89 @@ export class InternetBoxBase extends HTMLElement {
         });
     }
     return this._histKey === key ? this._hist : null;
+  }
+
+  // The internet outages (`show_outages`): the link entity's state history (`outage_entity`, else the entity of the
+  // status pill) since the first day of the month eleven months ago, fetched again every 5 minutes, with the history of
+  // the box's boot sensor to tell a restart from a line cut. Returns null when off or without a link entity,
+  // { loading } until the first answer, else { spans, from, month, year, last, down } (worked out once a minute).
+  _outages(box) {
+    const c = this._config;
+    if (!c.show_outages || !this._hass?.callWS) return null;
+    const id = c.outage_entity || this._link(box)?.entity;
+    if (!id) return null;
+    const boot = box.scalars.boot;
+    const key = [id, boot || ""].join(",");
+    const now = Date.now();
+    const tz = this._hass.config?.time_zone;
+    if (this._outKey !== key || now - this._outAt > OUT_REFRESH) {
+      this._outKey = key;
+      this._outAt = now;
+      Promise.resolve()
+        .then(() =>
+          this._hass.callWS({
+            type: "history/history_during_period",
+            start_time: new Date(outFrom(now, tz)).toISOString(),
+            end_time: new Date(now).toISOString(),
+            entity_ids: [id, boot].filter(Boolean),
+            minimal_response: true,
+            no_attributes: true,
+            significant_changes_only: false,
+          })
+        )
+        .then((r) => {
+          if (this._outKey !== key) return;
+          this._outHist = r || {};
+          this._outCalc = null;
+          this._update();
+        })
+        // No history (recorder off): tried again in a minute, nothing shown meanwhile.
+        .catch(() => {
+          this._outAt = Date.now() - OUT_REFRESH + 60000;
+        });
+    }
+    if (this._outKey !== key || !this._outHist) return { loading: true };
+    const minute = Math.floor(now / 60e3);
+    if (this._outCalc?.minute === minute && this._outCalc.hist === this._outHist) return this._outCalc.data;
+    const { spans, from } = outSpans(this._outHist[id], id, now);
+    // Boot instants: the boot sensor's history (dates, or seconds since boot), and the box's current uptime.
+    const boots = (boot ? this._outHist[boot] || [] : []).map(outRow).map(({ at, state }) => {
+      const n = Number(state);
+      return Number.isFinite(n) && String(state).trim() !== "" ? at - n * 1000 : parseDate(state, tz);
+    });
+    const up = this._uptime(this._s(box.scalars.router), box);
+    if (up !== null) boots.push(now - up * 1000);
+    const last = spans
+      .slice(-3)
+      .reverse()
+      .map((s) => ({ ...s, cause: outCause(s, boots.filter(Number.isFinite)) }));
+    const data = { spans, from, month: outMonth(spans, from, now, tz), year: outYear(spans, from, now, tz), last, down: spans.at(-1)?.open === true };
+    this._outCalc = { minute, hist: this._outHist, data };
+    return data;
+  }
+
+  // The banner's ground strip as the month of outages: a segment a day, today outlined.
+  // A date of the outages in Home Assistant's time zone and the card's language.
+  _outFmt(opts, ms) {
+    const tz = this._hass?.config?.time_zone;
+    try {
+      return new Intl.DateTimeFormat(numLang(this._hass, this._config), { ...opts, timeZone: tz || undefined }).format(new Date(ms));
+    } catch {
+      return new Date(ms).toLocaleString();
+    }
+  }
+
+  _outGround(out) {
+    const days = out.month.days;
+    const w = 310 / days.length;
+    const segs = days
+      .map((d, i) => {
+        const level = out.down && i === out.month.today ? "long" : d.level;
+        return `<rect class="gm ${level === "future" || level === "nodata" ? "" : level}" x="${(i * w + 1.2).toFixed(2)}" y="4" width="${(w - 2.4).toFixed(2)}" height="3" rx="1.5"/>`;
+      })
+      .join("");
+    const tx = (out.month.today * w + 0.4).toFixed(2);
+    return `<div class="ground g-month"><svg viewBox="0 0 310 10" preserveAspectRatio="none" aria-hidden="true">${segs}<rect class="gm-today" x="${tx}" y="2.6" width="${(w - 0.8).toFixed(2)}" height="5.8" rx="2.9"/></svg></div>`;
   }
 
   _update(sig) {
@@ -856,10 +952,12 @@ export class InternetBoxBase extends HTMLElement {
   }
 
   // Status pill right of the title (connection state and type), or "" when the box exposes no link state.
-  _statusPill(box) {
+  // `since`: the outage running now (show_outages), its length in place of the connection type.
+  _statusPill(box, since = null) {
     const link = this._link(box);
     if (!link) return "";
-    const text = link.cls === "off" ? this._t("unavailable") : `${this._t(link.key)}${link.type ? ` · ${link.type}` : ""}`;
+    const tail = since ? fmtUptime(Math.max(60, (Date.now() - since) / 1000), this._hass, this._config) : link.type;
+    const text = link.cls === "off" ? this._t("unavailable") : `${this._t(link.key)}${tail ? ` · ${tail}` : ""}`;
     // The text is also the tooltip and accessible name: on a narrow card only the coloured dot is shown.
     return `<span class="chip status clickable ${link.cls}" role="button" tabindex="0" data-entity="${
       link.entity
@@ -921,15 +1019,21 @@ export class InternetBoxBase extends HTMLElement {
         label: `${model?.name || op.name} · ${this._t("admin")}`,
       });
       const btns = `${withChips ? this._restartBtn(box) : ""}${this._headerEnd()}`;
+      const out = this._outages(box);
+      // During an outage (show_outages): "Offline · 12 min", and "Outage since 21:12 · FTTH" under the title.
+      const since = out?.down ? out.spans.at(-1).start : null;
+      const bsub = since
+        ? [`${this._t("outage_since")} ${this._outFmt({ hour: "2-digit", minute: "2-digit" }, since)}${link?.type ? ` · ${link.type}` : ""}`]
+        : sub;
       return `
       <div class="header banner${isNight(this._hass, c) ? " night" : ""}">
         ${svg}
-        <div class="ground ${scene === "down" ? "g-netdown" : "g-net"}"></div>
+        ${out?.month ? this._outGround(out) : `<div class="ground ${scene === "down" ? "g-netdown" : "g-net"}"></div>`}
         <div class="htext">
           ${c.show_logo !== false ? brand : ""}
           <div class="titles">
-            <div class="trow"><div class="name">${esc(name)}</div>${this._statusPill(box)}</div>
-            ${sub.length ? `<div class="sub"><div class="parts">${sub.map((x) => `<span>${esc(x)}</span>`).join("")}</div></div>` : ""}
+            <div class="trow"><div class="name">${esc(name)}</div>${this._statusPill(box, since)}</div>
+            ${bsub.length ? `<div class="sub"><div class="parts">${bsub.map((x) => `<span>${esc(x)}</span>`).join("")}</div></div>` : ""}
           </div>
         </div>
         ${btns ? `<div class="hbtns">${btns}</div>` : ""}

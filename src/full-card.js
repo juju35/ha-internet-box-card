@@ -4,7 +4,8 @@
 import { ICONS } from "./core.js";
 import { esc, fmtRate, fmtUptime, noValue, num, numLang, svgIcon, temperature, toBps } from "./helpers.js";
 import { boxFor, brandOf, discoverSpeedtest, listBoxes, partitionLabel, shortName } from "./entity-discovery.js";
-import { BANNER_STYLE, BASE_STYLE, InternetBoxBase } from "./shared-styles.js";
+import { OUT_SHORT, OUT_TINY } from "./outages.js";
+import { BANNER_STYLE, BASE_STYLE, InternetBoxBase, watchOutside } from "./shared-styles.js";
 
 export const ring = (pct) => {
   const r = 26;
@@ -72,6 +73,47 @@ export const FULL_STYLE = `
     color: color-mix(in srgb, var(--c) 60%, var(--primary-text-color)); background: transparent; }
   .tile .reset:hover { background: color-mix(in srgb, var(--c) 8%, transparent); border-color: color-mix(in srgb, var(--c) 40%, transparent); }
   .tile .reset .icon { width: 14px; height: 14px; }
+  /* Outages: three figures, the month's calendar (a day's colour: its outages), the last ones, the twelve months. */
+  .out-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .out-tiles .tile { flex-direction: column; align-items: flex-start; gap: 0; padding: 8px 10px; min-height: 0; }
+  .out-tiles .k, .out-tiles .s { font-size: 11px; color: var(--secondary-text-color); }
+  .out-tiles .s { margin-top: 1px; }
+  .out-tiles .v { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .out-tiles .v.ok { color: color-mix(in srgb, var(--ibc-ok) 78%, var(--primary-text-color)); }
+  .out-tiles .v.warn { color: color-mix(in srgb, var(--ibc-warn) 78%, var(--primary-text-color)); }
+  .out-tiles .v.crit { color: color-mix(in srgb, var(--ibc-crit) 85%, var(--primary-text-color)); }
+  .out-sub { margin: 14px 2px 8px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--secondary-text-color); }
+  /* The month: a pastel tile a day, the same in both themes (the mock-up's palette). */
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cal span { height: 22px; border-radius: 5px; display: grid; place-items: center; font-size: 10px; color: #5d6472; background: #eef1f6; }
+  .cal .none, .legend .none { background: #dcefe2; } .cal .tiny, .legend .tiny { background: #f3d9a6; }
+  .cal .short, .legend .short { background: #f0b38a; } .cal .long, .legend .long { background: #e08585; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 11px; color: var(--secondary-text-color); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+  .legend .nodata { background: #eef1f6; }
+  .outs .row { gap: 10px; padding: 7px 2px; border-bottom: 1px solid color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
+  .outs .row.crit { --c: #cc3b3b; } .outs .row.warn { --c: #c27400; }
+  .outs .badge { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 16%, transparent); }
+  .outs .badge .icon { width: 17px; height: 17px; color: var(--c); }
+  .outs .when { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .outs .when > span { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .outs .when small { font-size: 11.5px; color: var(--secondary-text-color); }
+  .outs .dur { font-weight: 700; font-size: 13px; color: var(--c); white-space: nowrap; }
+  .fold { all: unset; display: flex; align-items: center; gap: 4px; width: 100%; box-sizing: border-box; cursor: pointer; margin-top: 12px;
+          font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--secondary-text-color); }
+  .fold:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
+  .fold .icon { width: 18px; height: 18px; color: #7a818e; transform: rotate(-90deg); transition: transform .2s ease; }
+  .fold[aria-expanded="true"] .icon { transform: none; }
+  .fold .end { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; }
+  @media (prefers-reduced-motion: reduce) { .fold .icon { transition: none; } }
+  .ybars { display: flex; gap: 4px; margin-top: 8px; }
+  .ybars > div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  .ybars b { width: 100%; height: 46px; display: flex; align-items: flex-end; }
+  .ybars i { width: 100%; border-radius: 4px 4px 2px 2px; background: color-mix(in srgb, #cc3b3b 40%, transparent); }
+  .ybars .now i { background: #cc3b3b; }
+  .ybars .nodata i { background: color-mix(in srgb, var(--primary-text-color) 10%, transparent); }
+  .ybars span { font-size: 10.5px; color: var(--secondary-text-color); }
   .spin { animation: spin 1.6s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .spin { animation: none; } .ring .value { transition: none; } }
@@ -118,6 +160,7 @@ export class InternetBoxCard extends InternetBoxBase {
     const c = this._config;
     const parts = [];
     if (c.show_network !== false) parts.push(this._network(box));
+    if (c.show_outages) parts.push(this._outagesSection(box));
     if (c.show_system !== false) parts.push(this._system(box));
     if (c.show_storage !== false) parts.push(this._storage(box));
     if (c.show_services !== false) parts.push(this._services(box));
@@ -192,6 +235,92 @@ export class InternetBoxCard extends InternetBoxBase {
     return `<button type="button" class="run" data-action="speedtest" title="${label}" aria-label="${label}"${
       running ? ' aria-busy="true" aria-disabled="true"' : ""
     }>${svgIcon(ICONS.refresh, running ? "spin" : "")}</button>`;
+  }
+
+  connectedCallback() {
+    super.connectedCallback?.();
+    // A click elsewhere folds the outages' twelve months back.
+    (this._outWatch ??= watchOutside(this, () => {
+      if (!this._outOpen) return;
+      this._outOpen = false;
+      this._update();
+    })).on();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback?.();
+    this._outWatch?.off();
+    // Left (another view, a conditional card hidden): comes back folded.
+    this._outOpen = false;
+  }
+
+  // The outages section: the month's availability, outages and longest one, its days, the last three outages and,
+  // folded, the downtime of the last twelve months.
+  _outagesSection(box) {
+    const out = this._outages(box);
+    if (!out) return "";
+    const title = `<div class="section-title">${svgIcon(ICONS.outage)}${esc(this._t("outages"))}</div>`;
+    if (out.loading) return `<div>${title}<div class="muted">…</div></div>`;
+    if (out.from === null) return `<div>${title}<div class="muted">${esc(this._t("no_history"))}</div></div>`;
+    const fmt = (opts, ms) => this._outFmt(opts, ms);
+    const min = (ms) => fmtUptime(Math.max(60, ms / 1000), this._hass, this._config);
+    const dur = (s) => min(s.end - s.start);
+    const loc = numLang(this._hass, this._config);
+    const pct = (a) => (a === null ? "—" : `${(Math.floor(a * 10000) / 100).toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`);
+    // Red from 30 min, amber below.
+    const sev = (ms) => (ms >= OUT_SHORT ? "crit" : "warn");
+    const m = out.month;
+    const longest = m.longest;
+    const tile = (k, v, sub, cls = "") =>
+      `<div class="tile"><div class="k">${esc(k)}</div><div class="v ${cls}">${esc(v)}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ""}</div>`;
+    const monthName = fmt({ month: "long" }, m.start);
+    const avail = m.availability === null ? "" : m.availability >= 0.99 ? "ok" : m.availability >= 0.95 ? "warn" : "crit";
+    const tiles = `<div class="out-tiles">${tile(this._t("availability"), pct(m.availability), monthName, avail)}${tile(this._t("outages"), String(m.count))}${tile(
+      this._t("longest"),
+      longest ? dur(longest) : "—",
+      longest ? fmt({ day: "numeric", month: "short" }, longest.start) : "",
+      longest ? sev(longest.end - longest.start) : ""
+    )}</div>`;
+    const cal = `<div class="out-sub">${esc(monthName)}</div><div class="cal" role="img" aria-label="${esc(`${this._t("outages")} · ${monthName}`)}">${m.days
+      .map((d, i) => `<span class="${out.down && i === m.today ? "long" : d.level}" title="${esc(d.down ? min(d.down) : "")}">${d.d}</span>`)
+      .join("")}</div>`;
+    // The legend: none, under 5 min, under 30 min, longer (and "no data" when the history starts within the month).
+    const keys = [
+      ["none", this._t("outage_none")],
+      ["tiny", `< ${min(OUT_TINY)}`],
+      ["short", `< ${min(OUT_SHORT)}`],
+      ["long", this._t("outage_long")],
+      ...(m.days.some((d) => d.level === "nodata") ? [["nodata", this._t("outage_nodata")]] : []),
+    ];
+    const legend = `<div class="legend">${keys.map(([k, v]) => `<span><i class="${k}"></i>${esc(v)}</span>`).join("")}</div>`;
+    const rows = out.last.length
+      ? `<div class="out-sub">${esc(this._t("last_outages"))}</div><div class="outs">${out.last
+          .map((s) => {
+            const when = `${fmt({ day: "numeric", month: "short" }, s.start)} · ${fmt({ hour: "2-digit", minute: "2-digit" }, s.start)}`;
+            return `<div class="row ${s.open ? "crit" : sev(s.end - s.start)}"><span class="badge">${svgIcon(ICONS.outage)}</span><div class="when"><span>${esc(
+              when
+            )}</span><small>${esc(this._t(s.cause === "restart" ? "cause_restart" : "cause_line"))}</small></div><span class="dur">${esc(
+              s.open ? `${this._t("ongoing")} · ${dur(s)}` : dur(s)
+            )}</span></div>`;
+          })
+          .join("")}</div>`
+      : `<div class="muted" style="margin-top:8px">${esc(this._t("no_outage"))}</div>`;
+    const y = out.year;
+    const peak = Math.max(1, ...y.months.map((x) => x.down));
+    const bars = this._outOpen
+      ? `<div class="ybars">${y.months
+          .map((x, i) => {
+            const h = x.covered && x.down ? Math.max(3, (x.down / peak) * 46) : 3;
+            return `<div class="${x.covered ? "" : "nodata"}${i === y.months.length - 1 ? " now" : ""}" title="${esc(
+              x.covered ? fmtUptime(x.down / 1000, this._hass, this._config) : this._t("outage_nodata")
+            )}"><b><i style="height:${h.toFixed(0)}px"></i></b><span>${esc(fmt({ month: "narrow" }, x.start + 864e5))}</span></div>`;
+          })
+          .join("")}</div>`
+      : "";
+    const fold = `<button type="button" class="fold" data-action="outfold" aria-expanded="${!!this._outOpen}">${svgIcon(ICONS.chevron)}${esc(
+      this._t("outage_months")
+    )}<span class="end">${esc(pct(y.availability))}</span></button>${bars}`;
+    return `<div>${title}${tiles}${cal}${legend}${rows}${fold}</div>`;
   }
 
   _system(box) {
