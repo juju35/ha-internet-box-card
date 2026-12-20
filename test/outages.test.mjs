@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load } from "./load.mjs";
 
-const { outDown, outSpans, outMonth, outYear, outCause, outFrom, outParts, InternetBoxCard } = load("internet-box-card.js", [
+const { outDown, outSpans, outMonth, outYear, outCause, outUpdates, outFrom, outParts, InternetBoxCard } = load("internet-box-card.js", [
+  "outUpdates",
   "outDown",
   "outSpans",
   "outMonth",
@@ -82,6 +83,33 @@ test("outages: a boot around an outage makes it a restart", () => {
   assert.equal(outCause(s, [1100e3]), "restart");
   assert.equal(outCause(s, [1300e3 + 60e3]), "restart");
   assert.equal(outCause(s, [5000e3]), "line");
+  // The firmware changed around the boot: a restart for an update.
+  assert.equal(outCause(s, [1100e3], [1250e3]), "update");
+  assert.equal(outCause(s, [1100e3], [9000e3]), "restart");
+  assert.equal(outCause(s, [5000e3], [1250e3]), "line", "no boot, no restart");
+});
+
+test("outages: the firmware changes from an update entity's installed version or a tracker's firmware attribute", () => {
+  assert.deepEqual(
+    json(
+      outUpdates([
+        { s: "off", a: { installed_version: "4.13.0" }, lu: 100 },
+        { s: "on", a: { installed_version: "4.13.0", latest_version: "4.13.1" }, lu: 200 },
+        { s: "off", a: { installed_version: "4.13.1" }, lu: 300 },
+      ])
+    ),
+    [300e3]
+  );
+  assert.deepEqual(
+    json(
+      outUpdates([
+        { s: "home", a: { connection_type: "ftth", firmware_version: "4.12" }, lu: 10 },
+        { s: "unavailable", a: {}, lu: 20 },
+        { s: "home", a: { connection_type: "ftth", firmware_version: "4.13" }, lu: 30 },
+      ])
+    ),
+    [30e3]
+  );
 });
 
 const devices = { router: { id: "router", name: "Freebox v9 (r1)", model_id: "fbxgw9-r1", config_entries: ["e"] } };
@@ -132,7 +160,9 @@ test("card: off by default, no history asked; with show_outages, the section, th
   assert.match(html, /<div class="section-title">.*Outages/);
   assert.match(html, /Availability/);
   assert.match(html, /Last outages/);
-  assert.match(html, /Connection lost/);
+  assert.match(html, /Fibre down/, "the line is FTTH");
+  assert.match(html, /History kept \d+ days/, "the history starts 400 h ago");
+  assert.match(html, /class="nodata"/);
   assert.match(html, /class="fold" data-action="outfold" aria-expanded="false"/);
   assert.doesNotMatch(html, /class="ybars"/, "folded");
   el._outOpen = true;
