@@ -69,6 +69,14 @@ const shots = [
   // The mini card after a click on its detail button: the full card in its place.
   { file: "mini-card-zoom", type: "internet-box-mini-card", theme: "light", width: 460, config: {}, zoom: true },
   { file: "mini-card-zoom-dark", type: "internet-box-mini-card", theme: "dark", width: 460, config: {}, zoom: true },
+  // The outages history (show_outages): the month on the banner's ground strip, the section folded, then unfolded.
+  { file: "card-outages", type: "internet-box-card", theme: "light", width: 460, config: { show_outages: true } },
+  { file: "card-outages-dark", type: "internet-box-card", theme: "dark", width: 460, config: { show_outages: true } },
+  { file: "card-outages-months", type: "internet-box-card", theme: "light", width: 460, config: { show_outages: true }, unfold: true },
+  { file: "card-outages-months-dark", type: "internet-box-card", theme: "dark", width: 460, config: { show_outages: true }, unfold: true },
+  // The banner during an outage (the router away for 12 min): only the header is captured.
+  { file: "card-outage-now", type: "internet-box-card", theme: "light", width: 460, config: { show_outages: true }, down: true },
+  { file: "card-outage-now-dark", type: "internet-box-card", theme: "dark", width: 460, config: { show_outages: true }, down: true },
 ];
 // The full card for each other operator, with the sensors its integration exposes.
 for (const [name, mock] of Object.entries(operators))
@@ -86,13 +94,34 @@ async function openCard(browser, s) {
   await page.addScriptTag({ content: HA_CARD });
   await page.addScriptTag({ content: cardJs });
   await page.evaluate(
-    ({ type, config, zoom, dark, states, entities, devices }) => {
+    ({ type, config, zoom, unfold, down, dark, states, entities, devices, now }) => {
+      if (down) states = { ...states, "device_tracker.freebox_v9_r1": { ...states["device_tracker.freebox_v9_r1"], state: "not_home" } };
       const el = document.createElement(type);
       el.setConfig({ type: `custom:${type}`, ...config });
       // Recorder statistics: a plausible 24 h rate curve for each rate sensor (busy evening, quiet night), 5-minute
       // rows from the requested start, with an hour without data in the early morning (the curve breaks there).
+      // Recorder history (show_outages): the link entity's states since 1 June, with a few cuts this month (one of
+      // 47 min, a restart for an update around the boot, short drops) and some in the months before.
+      const cuts = [
+        ["2026-06-12T08:20", 95], ["2026-07-04T19:02", 18], ["2026-07-23T02:40", 6], ["2026-08-14T09:10", 210],
+        ["2026-09-02T21:30", 4], ["2026-09-18T13:05", 41], ["2026-10-03T21:12", 47], ["2026-10-09T23:08", 4],
+        ["2026-10-11T07:45", 3], ["2026-10-17T18:30", 12],
+      ];
+      const cutNow = down;
+      const history = (id) => {
+        const [up, off] = id.startsWith("binary_sensor.") ? ["on", "off"] : id.startsWith("device_tracker.") ? ["home", "not_home"] : ["online", "offline"];
+        const rows = [{ s: up, lu: Date.parse("2026-06-01T00:00:00Z") / 1000 }];
+        for (const [at, min] of cuts) {
+          const t = Date.parse(`${at}:00Z`) / 1000;
+          rows.push({ s: off, lu: t }, { s: up, lu: t + min * 60 });
+        }
+        if (cutNow) rows.push({ s: off, lu: Date.parse(now) / 1000 - 12 * 60 });
+        return rows;
+      };
       const callWS = async (msg) =>
-        Object.fromEntries(
+        msg.type === "history/history_during_period"
+          ? { [msg.entity_ids[0]]: history(msg.entity_ids[0]) }
+          : Object.fromEntries(
           (msg.statistic_ids || []).map((id, k) => [
             id,
             Array.from({ length: 288 }, (_, i) => ({
@@ -108,8 +137,11 @@ async function openCard(browser, s) {
       // A mouse click (click count 1), not .click(): no focus ring on the button.
       if (zoom)
         el.shadowRoot.querySelector(".zoom").dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
+      // The twelve months unfolded once the history has come in.
+      if (unfold)
+        setTimeout(() => el.shadowRoot.querySelector(".fold")?.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 })), 300);
     },
-    { type: s.type, config: s.config, zoom: !!s.zoom, dark: s.theme === "dark", ...(s.mock || { states, entities, devices }) }
+    { type: s.type, config: s.config, zoom: !!s.zoom, unfold: !!s.unfold, down: !!s.down, now: NOW, dark: s.theme === "dark", ...(s.mock || { states, entities, devices }) }
   );
   return page;
 }
@@ -122,12 +154,15 @@ const browser = await chromium.launch({
 for (const s of shots) {
   const page = await openCard(browser, s);
   await page.waitForTimeout(800);
-  const box = await page.locator("#root").boundingBox();
+  // The header alone for the outage banner.
+  const box = await page.locator(s.down ? ".banner" : "#root").boundingBox();
   // Written to a temporary file first: the screenshot is only replaced when its pixels change.
   const tmp = join(tmpdir(), `ibc-${process.pid}-${s.file}.png`);
   await page.screenshot({
     path: tmp,
-    clip: { x: 0, y: 0, width: s.width + 32, height: Math.ceil(box.height) + 32 },
+    clip: s.down
+      ? { x: 0, y: 0, width: s.width + 32, height: Math.ceil(box.y + box.height) }
+      : { x: 0, y: 0, width: s.width + 32, height: Math.ceil(box.height) + 32 },
     animations: "disabled",
   });
   console.log(`screenshots/${s.file}.png${saveIfChanged(tmp, `${root}screenshots/${s.file}.png`) ? "" : " (unchanged)"}`);
