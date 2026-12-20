@@ -100,7 +100,7 @@ async function openCard(browser, s) {
       el.setConfig({ type: `custom:${type}`, ...config });
       // Recorder statistics: a plausible 24 h rate curve for each rate sensor (busy evening, quiet night), 5-minute
       // rows from the requested start, with an hour without data in the early morning (the curve breaks there).
-      // Recorder history (show_outages): the link entity's states since 1 June, with a few cuts this month (one of
+      // Recorder history (show_outages): the link entity's states since 1 November 2025, with a few cuts this month (one of
       // 47 min, a restart for an update around the boot, short drops) and some in the months before.
       const cuts = [
         ["2026-06-12T08:20", 95], ["2026-07-04T19:02", 18], ["2026-07-23T02:40", 6], ["2026-08-14T09:10", 210],
@@ -110,7 +110,7 @@ async function openCard(browser, s) {
       const cutNow = down;
       const history = (id) => {
         const [up, off] = id.startsWith("binary_sensor.") ? ["on", "off"] : id.startsWith("device_tracker.") ? ["home", "not_home"] : ["online", "offline"];
-        const rows = [{ s: up, lu: Date.parse("2026-06-01T00:00:00Z") / 1000 }];
+        const rows = [{ s: up, lu: Date.parse("2025-11-01T00:00:00Z") / 1000 }];
         for (const [at, min] of cuts) {
           const t = Date.parse(`${at}:00Z`) / 1000;
           rows.push({ s: off, lu: t }, { s: up, lu: t + min * 60 });
@@ -118,9 +118,16 @@ async function openCard(browser, s) {
         if (cutNow) rows.push({ s: off, lu: Date.parse(now) / 1000 - 12 * 60 });
         return rows;
       };
+      // With attributes (the firmware versions): the router tracker updated to 4.13.1 by the restart of 9 October.
+      const versions = (id) => [
+        { s: "home", a: { ...states[id]?.attributes, firmware_version: "4.13.0" }, lu: Date.parse("2026-06-01T00:00:00Z") / 1000 },
+        { s: "home", a: { ...states[id]?.attributes, firmware_version: "4.13.1" }, lu: Date.parse("2026-10-09T23:12:00Z") / 1000 },
+      ];
       const callWS = async (msg) =>
         msg.type === "history/history_during_period"
-          ? { [msg.entity_ids[0]]: history(msg.entity_ids[0]) }
+          ? msg.no_attributes === false
+            ? Object.fromEntries(msg.entity_ids.map((id) => [id, versions(id)]))
+            : { [msg.entity_ids[0]]: history(msg.entity_ids[0]) }
           : Object.fromEntries(
           (msg.statistic_ids || []).map((id, k) => [
             id,
@@ -130,7 +137,7 @@ async function openCard(browser, s) {
             })).filter((_, i) => i < 60 || i >= 72),
           ])
         );
-      el.hass = { states, entities, devices, language: "en", locale: { language: "en" }, config: { time_zone: "UTC" }, callWS,
+      el.hass = { states, entities, devices, language: "en", locale: { language: "en", time_format: "24" }, config: { time_zone: "UTC" }, callWS,
         // The dark twins show the night picture of the illustrated header (a dark theme means night).
         themes: { darkMode: dark } };
       document.getElementById("root").appendChild(el);
