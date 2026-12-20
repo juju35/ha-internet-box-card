@@ -2,7 +2,7 @@
 // Shared styles
 // ---------------------------------------------------------------------------
 import { ICONS, MODEM_LINK, PIC_FIT, modelPic, sceneSvg } from "./core.js";
-import { OUT_REFRESH, outCause, outFrom, outMonth, outRow, outSpans, outYear } from "./outages.js";
+import { OUT_REFRESH, outCause, outUpdates, outFrom, outMonth, outRow, outSpans, outYear } from "./outages.js";
 import { CONFIRM_GUARD_MS, bootSec, esc, fireMoreInfo, fmtRate, fmtUptime, level, lineIcon, lineOf, missedCount, morph, noValue, normalizeConfig, numLang, parseDate, sameSig, svgIcon, t, threshold, tn, toBps, uptimeSec } from "./helpers.js";
 import { SPEEDTEST_RUN_MS, boxFor, boxModel, brandOf, deviceName, discoverSpeedtest, runService } from "./entity-discovery.js";
 
@@ -754,26 +754,33 @@ export class InternetBoxBase extends HTMLElement {
     const id = c.outage_entity || this._link(box)?.entity;
     if (!id) return null;
     const boot = box.scalars.boot;
-    const key = [id, boot || ""].join(",");
+    // Where the firmware version is kept, to tell a restart for an update: the box's update entities (installed
+    // version), the router tracker's firmware attribute (Freebox).
+    const devId = box.device?.id;
+    const fw = [
+      ...Object.values(this._hass.entities || {})
+        .filter((e) => devId && e.device_id === devId && e.entity_id.startsWith("update."))
+        .map((e) => e.entity_id),
+      ...(this._s(box.scalars.router)?.attributes?.firmware_version !== undefined ? [box.scalars.router] : []),
+    ];
+    const key = [id, boot || "", ...fw].join(",");
     const now = Date.now();
     const tz = this._hass.config?.time_zone;
     if (this._outKey !== key || now - this._outAt > OUT_REFRESH) {
       this._outKey = key;
       this._outAt = now;
+      const period = { type: "history/history_during_period", start_time: new Date(outFrom(now, tz)).toISOString(), end_time: new Date(now).toISOString(), significant_changes_only: false };
       Promise.resolve()
         .then(() =>
-          this._hass.callWS({
-            type: "history/history_during_period",
-            start_time: new Date(outFrom(now, tz)).toISOString(),
-            end_time: new Date(now).toISOString(),
-            entity_ids: [id, boot].filter(Boolean),
-            minimal_response: true,
-            no_attributes: true,
-            significant_changes_only: false,
-          })
+          Promise.all([
+            this._hass.callWS({ ...period, entity_ids: [id, boot].filter(Boolean), minimal_response: true, no_attributes: true }),
+            // With their attributes: the versions are attributes. A failure only loses the update causes.
+            fw.length ? this._hass.callWS({ ...period, entity_ids: fw, minimal_response: false, no_attributes: false }).catch(() => ({})) : {},
+          ])
         )
-        .then((r) => {
+        .then(([r, f]) => {
           if (this._outKey !== key) return;
+          this._outFw = fw.flatMap((e) => outUpdates(f?.[e]));
           this._outHist = r || {};
           this._outCalc = null;
           this._update();
@@ -797,7 +804,7 @@ export class InternetBoxBase extends HTMLElement {
     const last = spans
       .slice(-3)
       .reverse()
-      .map((s) => ({ ...s, cause: outCause(s, boots.filter(Number.isFinite)) }));
+      .map((s) => ({ ...s, cause: outCause(s, boots.filter(Number.isFinite), this._outFw || []) }));
     const data = { spans, from, month: outMonth(spans, from, now, tz), year: outYear(spans, from, now, tz), last, down: spans.at(-1)?.open === true };
     this._outCalc = { minute, hist: this._outHist, data };
     return data;
@@ -808,7 +815,10 @@ export class InternetBoxBase extends HTMLElement {
   _outFmt(opts, ms) {
     const tz = this._hass?.config?.time_zone;
     try {
-      return new Intl.DateTimeFormat(numLang(this._hass, this._config), { ...opts, timeZone: tz || undefined }).format(new Date(ms));
+      // The time format of the user's profile (12 / 24 h), else the language's.
+      const tf = this._hass?.locale?.time_format;
+      const cycle = opts.hour && (tf === "24" || tf === "12") ? { hourCycle: tf === "24" ? "h23" : "h12" } : {};
+      return new Intl.DateTimeFormat(numLang(this._hass, this._config), { ...opts, ...cycle, timeZone: tz || undefined }).format(new Date(ms));
     } catch {
       return new Date(ms).toLocaleString();
     }

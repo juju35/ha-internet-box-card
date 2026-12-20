@@ -2,7 +2,7 @@
 // Full card
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
-import { esc, fmtRate, fmtUptime, noValue, num, numLang, svgIcon, temperature, toBps } from "./helpers.js";
+import { esc, fmtRate, fmtUptime, lineOf, noValue, num, numLang, svgIcon, temperature, toBps } from "./helpers.js";
 import { boxFor, brandOf, discoverSpeedtest, listBoxes, partitionLabel, shortName } from "./entity-discovery.js";
 import { OUT_SHORT, OUT_TINY } from "./outages.js";
 import { BANNER_STYLE, BASE_STYLE, InternetBoxBase, watchOutside } from "./shared-styles.js";
@@ -91,7 +91,10 @@ export const FULL_STYLE = `
   .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 11px; color: var(--secondary-text-color); }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
-  .legend .nodata { background: #eef1f6; }
+  /* No data (older than the recorder keeps): greyed, hatched, apart from the days to come. */
+  .cal .nodata, .legend .nodata { background: repeating-linear-gradient(135deg, #e3e6eb 0 3px, #eef1f6 3px 6px); }
+  .cal .nodata { color: #9aa1ad; }
+  .kept { margin-top: 4px; font-size: 11px; color: var(--secondary-text-color); opacity: .8; }
   .outs .row { gap: 10px; padding: 7px 2px; border-bottom: 1px solid color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
   .outs .row.crit { --c: #cc3b3b; } .outs .row.warn { --c: #c27400; }
   .outs .badge { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 16%, transparent); }
@@ -293,13 +296,21 @@ export class InternetBoxCard extends InternetBoxBase {
       ...(m.days.some((d) => d.level === "nodata") ? [["nodata", this._t("outage_nodata")]] : []),
     ];
     const legend = `<div class="legend">${keys.map(([k, v]) => `<span><i class="${k}"></i>${esc(v)}</span>`).join("")}</div>`;
+    // Days the recorder no longer keeps: greyed, and how long it keeps the history.
+    const kept =
+      m.days.some((d) => d.level === "nodata") || out.year.months.some((x) => !x.covered)
+        ? `<div class="kept">${esc(this._t("history_kept"))} ${esc(this._outDays(Math.max(1, Math.round((Date.now() - out.from) / 864e5))))}</div>`
+        : "";
+    // A line cut says which line went down (the kind of connection the card knows).
+    const lineKey = { fibre: "cause_fibre", dsl: "cause_dsl", cable: "cause_cable", mobile: "cause_mobile", satellite: "cause_satellite" }[lineOf(this._linkType(box))] || "cause_line";
+    const cause = (c) => this._t(c === "update" ? "cause_update" : c === "restart" ? "cause_restart" : lineKey);
     const rows = out.last.length
       ? `<div class="out-sub">${esc(this._t("last_outages"))}</div><div class="outs">${out.last
           .map((s) => {
             const when = `${fmt({ day: "numeric", month: "short" }, s.start)} · ${fmt({ hour: "2-digit", minute: "2-digit" }, s.start)}`;
             return `<div class="row ${s.open ? "crit" : sev(s.end - s.start)}"><span class="badge">${svgIcon(ICONS.outage)}</span><div class="when"><span>${esc(
               when
-            )}</span><small>${esc(this._t(s.cause === "restart" ? "cause_restart" : "cause_line"))}</small></div><span class="dur">${esc(
+            )}</span><small>${esc(cause(s.cause))}</small></div><span class="dur">${esc(
               s.open ? `${this._t("ongoing")} · ${dur(s)}` : dur(s)
             )}</span></div>`;
           })
@@ -320,7 +331,16 @@ export class InternetBoxCard extends InternetBoxBase {
     const fold = `<button type="button" class="fold" data-action="outfold" aria-expanded="${!!this._outOpen}">${svgIcon(ICONS.chevron)}${esc(
       this._t("outage_months")
     )}<span class="end">${esc(pct(y.availability))}</span></button>${bars}`;
-    return `<div>${title}${tiles}${cal}${legend}${rows}${fold}</div>`;
+    return `<div>${title}${tiles}${cal}${legend}${kept}${rows}${fold}</div>`;
+  }
+
+  // "10 days" in the card's language.
+  _outDays(n) {
+    try {
+      return new Intl.NumberFormat(numLang(this._hass, this._config), { style: "unit", unit: "day", unitDisplay: "long" }).format(n);
+    } catch {
+      return `${n} d`;
+    }
   }
 
   _system(box) {

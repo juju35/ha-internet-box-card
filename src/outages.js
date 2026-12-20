@@ -62,8 +62,29 @@ export const outSpans = (rows, id, now) => {
   return { spans, from: list.length ? list[0].at : null };
 };
 
-/** "restart" when the box booted around the outage (`boots`: boot instants in ms), else "line". */
-export const outCause = (span, boots) => (boots.some((b) => b >= span.start - OUT_BOOT_SLACK && b <= span.end + OUT_BOOT_SLACK) ? "restart" : "line");
+export const OUT_UPDATE_SLACK = 15 * 60000;
+
+/** "update" when the box booted around the outage (`boots`: boot instants in ms) and its firmware changed around it
+ *  too (`updates`: instants the installed version changed), "restart" when it only booted, else "line". */
+export const outCause = (span, boots, updates = []) => {
+  if (!boots.some((b) => b >= span.start - OUT_BOOT_SLACK && b <= span.end + OUT_BOOT_SLACK)) return "line";
+  return updates.some((u) => u >= span.start - OUT_UPDATE_SLACK && u <= span.end + OUT_UPDATE_SLACK) ? "update" : "restart";
+};
+
+/** The instants a firmware version changed in a full history (rows with attributes): the `installed_version` of an
+ *  update entity, the `firmware_version` of a router tracker, else the state of a firmware sensor. */
+export const outUpdates = (rows) => {
+  const out = [];
+  let prev;
+  for (const r of rows || []) {
+    const a = r.a ?? r.attributes ?? {};
+    const v = a.installed_version ?? a.firmware_version ?? (a.connection_type === undefined ? (r.s ?? r.state) : undefined);
+    if (v === undefined || v === null || v === "" || v === "unavailable" || v === "unknown") continue;
+    if (prev !== undefined && v !== prev) out.push(outRow(r).at);
+    prev = v;
+  }
+  return out.filter(Number.isFinite);
+};
 
 // Time down within [a, b).
 const outWithin = (spans, a, b) => spans.reduce((n, s) => n + Math.max(0, Math.min(s.end, b) - Math.max(s.start, a)), 0);
