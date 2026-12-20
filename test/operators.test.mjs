@@ -403,3 +403,21 @@ test("Cable Modem Monitor: the default device name is left out of the header, th
   const sub = renderWith(InternetBoxCard, cableModem("Operational", "Basement modem")).match(/<div class="parts">([\s\S]*?)<\/div>/)[1];
   assert.equal(sub, "<span>Basement modem</span><span>Firmware Prod_23.2</span>");
 });
+
+test("SFR Box on FTTH: no DSL sensor, the box is still found by its WAN status or its reboot button (#149)", () => {
+  const rows = [
+    ["binary_sensor.sfr_box_wan_status", "wan_status", "on", { device_class: "connectivity" }],
+    ["binary_sensor.sfr_box_ftth_status", "ftth_status", "on", { device_class: "connectivity" }],
+    ["sensor.sfr_box_net_infra", "net_infra", "ftth"],
+    ["button.sfr_box_restart", null, "unknown", { device_class: "restart" }],
+  ];
+  const hass = hassOf("sfr_box", { name: "SFR Box", model: "NB6VAC-FXC-r0" }, rows);
+  assert.equal(JSON.stringify(listBoxes(hass)), JSON.stringify([{ value: "box", label: "SFR Box" }]));
+  const box = discover(hass);
+  assert.equal(box.operator.platform, "sfr_box");
+  assert.equal(box.scalars.wan, "binary_sensor.sfr_box_wan_status");
+  assert.equal(box.scalars.reboot, "button.sfr_box_restart");
+  // Found by the reboot button alone.
+  const only = hassOf("sfr_box", { name: "SFR Box", model: "NB6VAC-FXC-r0" }, [rows[3]]);
+  assert.equal(listBoxes(only).length, 1);
+});

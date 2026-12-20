@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.10.1 - 2026-12-20
+
+### Fixes
+- **SFR Box on fibre (FTTH) found again**: on a fibre line the SFR Box integration creates no DSL sensor, which was the only entity the card found the box by, so it showed "No internet box found". The box is now also found by its WAN status sensor or its reboot button (#149).
+
 ## 3.10.0 - 2026-12-20
 
 ### Features

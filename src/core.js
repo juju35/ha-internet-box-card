@@ -778,6 +778,10 @@ export const OPERATORS = {
       sync_down: "dsl_rate_down", sync_up: "dsl_rate_up", reboot: "system_reboot",
       wan: "wan_status", lines: { dsl_status: "DSL", ftth_status: "FTTH" }, training: "dsl_training", line_status: "dsl_line_status", infra: "net_infra",
     },
+    // On a fibre line the integration creates no DSL sensor, so no line rate to find the box by (an NB6VAC on FTTH,
+    // juju35/ha-internet-box-card#149): the box is found by its WAN status binary sensor or its reboot button.
+    anchorKeys: ["wan_status"],
+    anchorRestart: true,
   },
   // SFR Box Plus (Dujonkev/sfr-box-plus, custom, local, tested on the SFR Box 8): the same box and API as sfr_box, its
   // own translation keys. No throughput sensor: the box is found by its "internet" connectivity sensor (the WAN) or
