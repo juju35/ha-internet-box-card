@@ -4,6 +4,7 @@
 
 ### Features
 - Internet outages history (`show_outages`, off by default): availability, outages and longest outage of the month, a calendar of the month coloured by outage length, the last outages (line cut or restart of the box) and a foldable twelve-month downtime chart, from the recorder history of the link entity (`outage_entity` to choose another one)
+- An outage says which line went down (fibre, DSL, cable, 4G / 5G, satellite), and a restart during which the firmware changed is told as a firmware update; days older than the recorder's history are greyed, with how long it is kept
 - With the outages history on, the banner's ground strip becomes the month (a segment a day, today outlined, red during an outage), and during an outage the status pill shows its length and the subtitle when it began
 
 ## 3.9.0 - 2026-12-12

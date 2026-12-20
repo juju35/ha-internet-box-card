@@ -265,7 +265,7 @@ language: fr
 | `illustration_theme` | both | `auto` | Picture of the illustrated header: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `show_network` | both | `true` | Download / upload rates (and IPv4, uptime on the full card) |
 | `show_history` | both | `true` | 24 h curve behind the download / upload tiles, from the recorder's 5-minute statistics (rate sensors with a `state_class`), on a time axis: the curve breaks where the recorder has no data |
-| `show_outages` | both | `false` | Internet outages history (full card, and the mini card's detail view): month availability, outages and longest, calendar of the month, the last outages and the foldable twelve months, from the recorder history of the link entity, fetched again every 5 minutes; the banner's ground strip shows the month. An outage is the link entity's offline state (a WAN / connectivity binary sensor `off`, the router tracker `not_home`, the modem `offline`); one with a boot of the box within it or 2 minutes after is a restart, else a line cut. Days and months older than the recorder's history (10 days by default, `purge_keep_days`) show as "no data" |
+| `show_outages` | both | `false` | Internet outages history (full card, and the mini card's detail view): month availability, outages and longest, calendar of the month, the last outages and the foldable twelve months, from the recorder history of the link entity, fetched again every 5 minutes; the banner's ground strip shows the month. An outage is the link entity's offline state (a WAN / connectivity binary sensor `off`, the router tracker `not_home`, the modem `offline`); one with a boot of the box within it or 2 minutes after is a restart, else a line cut. A line cut says which line went down from the kind of connection (fibre, DSL, cable, 4G / 5G, satellite); a restart during which the box's firmware changed (`installed_version` of its `update` entity, or the router tracker's `firmware_version`) is a restart for a firmware update. Days and months older than the recorder's history are greyed, with how long it is kept (see [Keeping the outages history](#keeping-the-outages-history)) |
 | `outage_entity` | both | Status pill's entity | Entity whose history tells the outages: a WAN or connectivity `binary_sensor`, the router's `device_tracker`, or a status `sensor` (`online` / `offline`) |
 | `show_system` | both | `true` | Temperatures and fans (hottest temperature on the mini card) |
 | `show_storage` | both | `true` | Disk partitions and RAID status |
@@ -279,6 +279,17 @@ language: fr
 | `zoom` | mini | `true` | Detail button at the top right: shows the full card in place of the mini card, with the same options (so the full card's `show_*` options can be set on the mini card too, in its visual editor as well), and back |
 | `rate_unit` | both | `bytes` | Rates unit: `bytes` (kB/s, MB/s) or `bits` (kb/s, Mb/s) |
 | `language` | both | Auto | Force language: `en`, `fr`, `de`, `es`, `sr`, `sr-Latn`, `it`, `nl`, `pt`, `pl`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv` or `el` (auto-detects from HA settings) |
+
+### Keeping the outages history
+
+The outages history is the recorder's: Home Assistant keeps 10 days by default, so the calendar and the twelve months show older days greyed, with a line "History kept 10 days". To see a whole year, keep more days in `configuration.yaml`, for every entity:
+
+```yaml
+recorder:
+  purge_keep_days: 400
+```
+
+or only for the entities the outages need (the link entity, the box's boot sensor or tracker, its `update` entity), with an automation that runs `recorder.purge_entities` on the others, or by excluding the noisy entities from the recorder (`recorder: exclude:`).
 
 ### Sensors of your choice
 
