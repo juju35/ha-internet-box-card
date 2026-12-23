@@ -240,6 +240,31 @@ test("Bbox (hass-bbox2 integration): found by its device, slots by entity-id suf
   assert.equal(bootSec(hass.states["sensor.bbox_uptime"]), 93600);
 });
 
+test("Bbox (hass-bbox2 with translation keys): discovered regardless of translated entity ids", () => {
+  const hass = hassOf("bbox", { name: "Bbox", manufacturer: "Bouygues", model: "F@st5696b", sw_version: "26.2.10" }, [
+    ["sensor.bbox_debit_descendant", "download_speed", "312.6", { unit_of_measurement: "kbit/s", device_class: "data_rate" }],
+    ["sensor.bbox_debit_montant", "upload_speed", "48.2", { unit_of_measurement: "kbit/s", device_class: "data_rate" }],
+    ["sensor.bbox_temps_de_fonctionnement", "uptime", "93600", { unit_of_measurement: "s" }],
+    ["sensor.bbox_adresse_ip", "ip_address", "89.80.1.2"],
+    ["sensor.bbox_adresse_ipv6", "ipv6_address", "2001:861::1"],
+    ["sensor.bbox_appels_manques_voip", "voip_missed_calls", "2"],
+    ["binary_sensor.bbox_etat_connexion", "link_status", "on", { device_class: "connectivity" }],
+    ["button.bbox_redemarrer", "restart", "unknown"],
+    ["switch.bbox_wifi_global", "wifi", "on"],
+  ], ["phone"]);
+  const box = discover(hass);
+  assert.equal(box.operator.name, "Bbox");
+  assert.equal(box.scalars.rate_down, "sensor.bbox_debit_descendant");
+  assert.equal(box.scalars.rate_up, "sensor.bbox_debit_montant");
+  assert.equal(box.scalars.boot, "sensor.bbox_temps_de_fonctionnement");
+  assert.equal(box.scalars.ip, "sensor.bbox_adresse_ip");
+  assert.equal(box.scalars.ip6, "sensor.bbox_adresse_ipv6");
+  assert.equal(box.scalars.missed, "sensor.bbox_appels_manques_voip");
+  assert.equal(box.scalars.wan, "binary_sensor.bbox_etat_connexion");
+  assert.equal(box.scalars.reboot, "button.bbox_redemarrer");
+  assert.equal(box.scalars.wifi, "switch.bbox_wifi_global");
+});
+
 const renderWith = (Card, hass, config = {}) => {
   const el = new Card();
   el._config = config;
