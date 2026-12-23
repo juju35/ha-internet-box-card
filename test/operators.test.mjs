@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load } from "./load.mjs";
 
-const { discover, listBoxes, boxModel, brandOf, bootSec, lineOf, InternetBoxCard, InternetBoxMiniCard } = load("internet-box-card.js", [
+const { discover, listBoxes, boxModel, brandOf, bootSec, lineOf, OPERATORS, InternetBoxCard, InternetBoxMiniCard } = load("internet-box-card.js", [
   "InternetBoxCard",
   "InternetBoxMiniCard",
   "discover",
@@ -13,6 +13,7 @@ const { discover, listBoxes, boxModel, brandOf, bootSec, lineOf, InternetBoxCard
   "brandOf",
   "bootSec",
   "lineOf",
+  "OPERATORS",
 ]);
 
 // [entity id, translation key or null, state, attributes, device id (default: the box)].
@@ -125,6 +126,63 @@ test("Sagemcom F@st: the box is found by its reboot button, and its model gives 
   const other = { ...box, device: { model: "F@st 9999" } };
   assert.equal(brandOf(other, {}).name, "Sagemcom F@st");
   assert.equal(boxModel(other, {}).name, "F@st 9999");
+});
+
+test("Sagemcom F@st: the 5689E and the 5690 are Bell Giga Hubs, the 5689 stays a Home Hub 4000 (#155)", () => {
+  const model = (m) => boxModel({ operator: { models: OPERATORS.sagemcom_fast.models }, device: { model: m } }, {}).id;
+  for (const m of ["F@st 5689E", "FAST5689E", "FAST5689E_BELL", "F@st 5690"]) assert.equal(model(m), "bell_giga_hub", m);
+  for (const m of ["F@st 5689", "FAST5689_BELL", "F@st 5689 Bell Home Hub 4000"]) assert.equal(model(m), "bell_home_hub_4000", m);
+});
+
+// The entities of miskopisko/ha-gigahub 0.8.1 (#155).
+const RATE = { unit_of_measurement: "Mbit/s", device_class: "data_rate" };
+const gigahub = () =>
+  hassOf("gigahub", { name: "Giga Hub", model: "Giga Hub 5690", configuration_url: "http://192.168.2.50" }, [
+    ["sensor.giga_hub_download_speed", "download_speed", "212.4", RATE],
+    ["sensor.giga_hub_upload_speed", "upload_speed", "31.8", RATE],
+    ["sensor.giga_hub_fibre_download_speed", "fibre_download_speed", "240.1", RATE],
+    ["sensor.giga_hub_fibre_upload_speed", "fibre_upload_speed", "33.0", RATE],
+    ["sensor.giga_hub_speed_test_download", "speed_test_download", "1480", RATE],
+    ["sensor.giga_hub_lan_port_1_download", "port_download", "12", RATE],
+    ["binary_sensor.giga_hub_internet", "internet", "on", { device_class: "connectivity" }],
+    ["sensor.giga_hub_connected_since", "connected_since", "2026-12-20T10:00:00+00:00", { device_class: "timestamp" }],
+    ["sensor.giga_hub_last_boot", "last_boot", "2026-12-01T10:00:00+00:00", { device_class: "timestamp" }],
+    ["sensor.giga_hub_public_ip", "public_ip", "203.0.113.55"],
+    ["sensor.giga_hub_fibre_module_temperature", "fibre_temperature", "48.5", { unit_of_measurement: "°C", device_class: "temperature" }],
+    ["button.giga_hub_run_speed_test", "run_speed_test", "unknown"],
+    ["button.giga_hub_restart", null, "unknown", { device_class: "restart" }],
+    // A Wi-Fi device the user named: a device of its own, linked to the hub.
+    ["sensor.tablet_download_speed", "client_download_speed", "5", RATE, "tablet"],
+  ]);
+
+test("Bell Giga Hub: found with its internet rates, not the fibre, speed test, port or client ones (#155)", () => {
+  const hass = gigahub();
+  hass.devices.tablet = { id: "tablet", name: "Tablet", via_device_id: "box", config_entries: ["entry"] };
+  assert.equal(JSON.stringify(listBoxes(hass)), JSON.stringify([{ value: "box", label: "Giga Hub" }]));
+  const box = discover(hass);
+  assert.equal(
+    JSON.stringify(Object.entries(box.scalars).sort()),
+    JSON.stringify([
+      ["boot", "sensor.giga_hub_last_boot"],
+      ["ip", "sensor.giga_hub_public_ip"],
+      ["rate_down", "sensor.giga_hub_download_speed"],
+      ["rate_up", "sensor.giga_hub_upload_speed"],
+      ["reboot", "button.giga_hub_restart"],
+      ["wan", "binary_sensor.giga_hub_internet"],
+    ])
+  );
+  assert.equal(box.temps.length, 1);
+  assert.equal(boxModel(box, {}).id, "bell_giga_hub");
+  assert.equal(brandOf(box, {}).name, "Bell");
+});
+
+test("the full and mini cards render a Bell Giga Hub: name, colour, address of the hub (#155)", () => {
+  const html = renderWith(InternetBoxCard, gigahub());
+  assert.match(html, /--ibc-red:#00549a/);
+  assert.match(html, /Bell Giga Hub/);
+  assert.match(html, /203\.0\.113\.55/);
+  assert.match(html, /href="http:\/\/192\.168\.2\.50"/);
+  assert.match(renderWith(InternetBoxMiniCard, gigahub()), /Bell Giga Hub/);
 });
 
 test("KPN Box 12 on the Livebox integration is branded KPN", () => {

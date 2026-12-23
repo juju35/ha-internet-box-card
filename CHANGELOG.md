@@ -4,6 +4,8 @@
 
 ### Features
 - **Bouygues Bbox (hass-bbox2) 1.6.0 and later found again**: its entities now have translation keys and translated entity ids, which the card did not know, so it showed "No internet box found". They are matched by those keys, whatever the language or the entity ids; the older versions are still matched by their entity-id suffix. The missed calls of the phone line are shown too (#151).
+- **Bell Giga Hub** ([miskopisko/ha-gigahub](https://github.com/miskopisko/ha-gigahub), `gigahub`, custom integration): the hub is found by itself, with its internet download / upload rates, internet status, public IP, uptime, fibre module temperature and reboot, in Bell's colour with its links (#155).
+- **Bell Giga Hub on the Sagemcom F@st integration** (F@st 5689E and 5690): new `bell_giga_hub` model. The 5689E was shown as a Home Hub 4000, the 5690 as an unknown F@st.
 
 ## 3.10.1 - 2026-12-20
 

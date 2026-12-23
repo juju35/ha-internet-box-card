@@ -886,12 +886,25 @@ export const OPERATORS = {
       { id: "masmovil_fast_5655", name: "MásMóvil F@st 5655", re: /5655/i, pic: "generic_router", brand: "masmovil" },
       { id: "telia_fast_5370", name: "Telia F@st 5370e", re: /5370/i, pic: "generic_router", brand: "telia" },
       { id: "tdc_fast_5380", name: "TDC F@st 5380", re: /5380/i, pic: "generic_router", brand: "tdc" },
+      // Before the Home Hub 4000, whose 5689 it shares: the 5689E is a Giga Hub.
+      { id: "bell_giga_hub", name: "Bell Giga Hub", re: /5689\s*e(?![a-z])|5690|giga\s*hub/i, pic: "generic_tower", brand: "bell" },
       { id: "bell_home_hub_4000", name: "Bell Home Hub 4000", re: /5689|home\s*hub\s*4000/i, pic: "generic_tower", brand: "bell" },
       { id: "bell_home_hub_3000", name: "Bell Home Hub 3000", re: /5566|home\s*hub\s*3000/i, pic: "generic_tower", brand: "bell" },
       { id: "optus_fast_3864", name: "Optus F@st 3864", re: /3864/i, pic: "generic_router", brand: "optus" },
       { id: "sagemcom_fast", name: "Sagemcom F@st", re: /f@st|sagemcom/i, pic: "generic_router", fromDevice: true },
     ],
     keys: {},
+  },
+  // Bell Giga Hub (gigahub, miskopisko/ha-gigahub, custom, local): fibre box of Bell Canada (Sagemcom F@st 5690). The rates
+  // are the internet ones (download_speed / upload_speed); fibre_download_speed / fibre_upload_speed count Fibe TV and voice
+  // too. The reboot button has no key (device_class restart); the devices the user names have their own client_* keys.
+  // The admin link is the device's configuration URL (the hub's address).
+  gigahub: {
+    platform: "gigahub", name: "Bell", color: "#00549a", logo: "__IMG_FILE:bell.svg__",
+    website: "https://www.bell.ca", admin: null, line: "FTTH", anchorRestart: true,
+    models: [{ id: "bell_giga_hub", name: "Bell Giga Hub", re: /./, pic: "generic_tower" }],
+    keys: { rate_down: "download_speed", rate_up: "upload_speed", wan: "internet", ip: "public_ip", boot: "last_boot" },
+    anchorKeys: ["internet"],
   },
   // Huawei LTE (huawei_lte, built in): 4G / 5G routers (B535, B818, H122…). Rates in B/s, mobile connection, WAN IPs,
   // uptime in seconds, Wi-Fi state (read only: a binary sensor), restart button (device_class restart, no key).
