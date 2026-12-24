@@ -42,7 +42,7 @@ export default {
   minutes: "min",
   rpm: "rpm",
   disk: "Disk",
-  no_box: "No internet box found. Is a supported integration (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor) installed?",
+  no_box: "No internet box found. Is a supported integration (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor, Buffalo AirStation) installed?",
   unknown_box: "Internet box not found",
   zoom_in: "Show the full card",
   zoom_out: "Back to the compact view",

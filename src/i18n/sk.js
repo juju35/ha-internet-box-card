@@ -44,7 +44,7 @@ export default {
   minutes: "min",
   rpm: "ot./min",
   disk: "Disk",
-  no_box: "Nenašiel sa žiadny internetový router. Je nainštalovaná podporovaná integrácia (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor)?",
+  no_box: "Nenašiel sa žiadny internetový router. Je nainštalovaná podporovaná integrácia (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor, Buffalo AirStation)?",
   unknown_box: "Internetový router sa nenašiel",
   zoom_in: "Zobraziť celú kartu",
   zoom_out: "Späť na kompaktné zobrazenie",

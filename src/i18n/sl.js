@@ -45,7 +45,7 @@ export default {
   minutes: "min",
   rpm: "vrt./min",
   disk: "Disk",
-  no_box: "Internetnega usmerjevalnika ni bilo mogoče najti. Ali je nameščena podprta integracija (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor)?",
+  no_box: "Internetnega usmerjevalnika ni bilo mogoče najti. Ali je nameščena podprta integracija (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor, Buffalo AirStation)?",
   unknown_box: "Internetnega usmerjevalnika ni mogoče najti",
   zoom_in: "Prikaži celotno kartico",
   zoom_out: "Nazaj na strnjeni pogled",

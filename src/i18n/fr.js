@@ -43,7 +43,7 @@ export default {
   minutes: "min",
   rpm: "tr/min",
   disk: "Disque",
-  no_box: "Aucune box internet trouvée. Une intégration compatible (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor) est-elle installée ?",
+  no_box: "Aucune box internet trouvée. Une intégration compatible (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor, Buffalo AirStation) est-elle installée ?",
   unknown_box: "Box internet introuvable",
   zoom_in: "Afficher la carte complète",
   zoom_out: "Revenir à la vue compacte",

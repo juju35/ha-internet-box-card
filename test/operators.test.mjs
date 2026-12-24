@@ -405,6 +405,37 @@ test("Vodafone: the active connection gives the status pill; the title's own dev
   assert.match(sub, /11\.0\.5\.3/);
 });
 
+// Buffalo AirStation: no rate, uptime nor restart entity, the box is found by its internet connectivity sensor.
+const buffalo = (internet = "on") =>
+  hassOf("buffalo_airstation", { name: "Buffalo AirStation", manufacturer: "BUFFALO", model: "WSR-1166DHPL2", sw_version: "2.07", configuration_url: "http://192.168.11.1/" }, [
+    ["binary_sensor.buffalo_airstation_internet", "internet", internet, { device_class: "connectivity" }],
+    ["binary_sensor.buffalo_airstation_wi_fi_5_ghz", "wifi_5g", "on"],
+    ["sensor.buffalo_airstation_adresse_ipv4", "ipv4_address", "203.0.113.7"],
+    ["sensor.buffalo_airstation_adresse_ipv6", "ipv6_address", "2001:db8::7"],
+    ["sensor.buffalo_airstation_paquets_recus_internet", "wan_packets_received", "27405757", { unit_of_measurement: "packets", state_class: "total_increasing" }],
+    ["sensor.buffalo_airstation_paquets_envoyes_internet", "wan_packets_sent", "59629567", { unit_of_measurement: "packets", state_class: "total_increasing" }],
+  ]);
+
+test("Buffalo AirStation: found by its internet sensor, addresses, no rate from the packet counters", () => {
+  const hass = buffalo();
+  assert.equal(JSON.stringify(listBoxes(hass)), JSON.stringify([{ value: "box", label: "Buffalo AirStation" }]));
+  const box = discover(hass);
+  assert.equal(box.operator.platform, "buffalo_airstation");
+  assert.equal(box.scalars.wan, "binary_sensor.buffalo_airstation_internet");
+  assert.equal(box.scalars.ip, "sensor.buffalo_airstation_adresse_ipv4");
+  assert.equal(box.scalars.ip6, "sensor.buffalo_airstation_adresse_ipv6");
+  assert.equal(box.scalars.rate_down, undefined);
+  assert.equal(box.scalars.rate_up, undefined);
+  assert.equal(boxModel(box, {}).name, "WSR-1166DHPL2");
+  assert.equal(boxModel(box, {}).pic, "generic_router");
+});
+
+test("Buffalo AirStation: the internet sensor gives the status pill", () => {
+  const pill = (state) => renderWith(InternetBoxCard, buffalo(state)).match(/<span class="chip status clickable (\w+)"/)[1];
+  assert.equal(pill("on"), "ok");
+  assert.equal(pill("off"), "crit");
+});
+
 // juju35/ha-internet-box-card#139: Cable Modem Monitor, DOCSIS modems. Hardcoded English names, no translation key:
 // the status sensor is told by its attributes, the last boot time and the restart button by their entity-id suffix.
 // An unavailable sensor (the integration cannot poll the modem) loses its attributes, as in Home Assistant.

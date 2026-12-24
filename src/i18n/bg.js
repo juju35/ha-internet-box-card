@@ -43,7 +43,7 @@ export default {
   minutes: "мин",
   rpm: "об/мин",
   disk: "Диск",
-  no_box: "Не е намерен интернет рутер. Инсталирана ли е поддържана интеграция (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor)?",
+  no_box: "Не е намерен интернет рутер. Инсталирана ли е поддържана интеграция (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor, Buffalo AirStation)?",
   unknown_box: "Интернет рутерът не е намерен",
   zoom_in: "Показване на пълната карта",
   zoom_out: "Обратно към компактния изглед",

@@ -43,7 +43,7 @@ export default {
   minutes: "λεπ.",
   rpm: "σ.α.λ.",
   disk: "Δίσκος",
-  no_box: "Δεν βρέθηκε δρομολογητής διαδικτύου. Είναι εγκατεστημένη μια υποστηριζόμενη ενσωμάτωση (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor);",
+  no_box: "Δεν βρέθηκε δρομολογητής διαδικτύου. Είναι εγκατεστημένη μια υποστηριζόμενη ενσωμάτωση (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor, Buffalo AirStation);",
   unknown_box: "Δεν βρέθηκε ο δρομολογητής διαδικτύου",
   zoom_in: "Εμφάνιση πλήρους κάρτας",
   zoom_out: "Επιστροφή στη συμπαγή προβολή",

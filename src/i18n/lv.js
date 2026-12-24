@@ -43,7 +43,7 @@ export default {
   minutes: "min",
   rpm: "1/min",
   disk: "Disks",
-  no_box: "Netika atrasts neviens interneta maršrutētājs. Vai ir instalēta atbalstīta integrācija (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor)?",
+  no_box: "Netika atrasts neviens interneta maršrutētājs. Vai ir instalēta atbalstīta integrācija (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor, Buffalo AirStation)?",
   unknown_box: "Interneta maršrutētājs nav atrasts",
   zoom_in: "Rādīt pilno kartīti",
   zoom_out: "Atpakaļ uz kompakto skatu",

@@ -42,7 +42,7 @@ export default {
   minutes: "Min.",
   rpm: "U/min",
   disk: "Datenträger",
-  no_box: "Keine Internetbox gefunden. Ist eine unterstützte Integration (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor) installiert?",
+  no_box: "Keine Internetbox gefunden. Ist eine unterstützte Integration (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor, Buffalo AirStation) installiert?",
   unknown_box: "Internetbox nicht gefunden",
   zoom_in: "Vollständige Karte anzeigen",
   zoom_out: "Zurück zur kompakten Ansicht",

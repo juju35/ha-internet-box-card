@@ -43,7 +43,7 @@ export default {
   minutes: "min",
   rpm: "rot/min",
   disk: "Disc",
-  no_box: "Nu a fost găsit niciun router de internet. Este instalată o integrare compatibilă (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor)?",
+  no_box: "Nu a fost găsit niciun router de internet. Este instalată o integrare compatibilă (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor, Buffalo AirStation)?",
   unknown_box: "Routerul de internet nu a fost găsit",
   zoom_in: "Afișează cardul complet",
   zoom_out: "Înapoi la vizualizarea compactă",

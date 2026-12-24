@@ -43,7 +43,7 @@ export default {
   minutes: "мин",
   rpm: "об/мин",
   disk: "Диск",
-  no_box: "Интернет-роутер не найден. Установлена ли поддерживаемая интеграция (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor)?",
+  no_box: "Интернет-роутер не найден. Установлена ли поддерживаемая интеграция (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor, Buffalo AirStation)?",
   unknown_box: "Интернет-роутер не найден",
   zoom_in: "Показать полную карточку",
   zoom_out: "Вернуться к компактному виду",

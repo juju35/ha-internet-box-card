@@ -43,7 +43,7 @@ export default {
   minutes: "min",
   rpm: "o/min",
   disk: "Disk",
-  no_box: "Der blev ikke fundet nogen internetrouter. Er en understøttet integration (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor) installeret?",
+  no_box: "Der blev ikke fundet nogen internetrouter. Er en understøttet integration (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor, Buffalo AirStation) installeret?",
   unknown_box: "Internetrouteren blev ikke fundet",
   zoom_in: "Vis hele kortet",
   zoom_out: "Tilbage til kompakt visning",

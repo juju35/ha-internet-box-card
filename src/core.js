@@ -949,6 +949,15 @@ export const OPERATORS = {
     keys: {},
     ids: { boot: /^sensor\..+_last_boot_time$/, reboot: /^button\..+_restart_modem$/ },
   },
+  // Buffalo AirStation (buffalo_airstation, custom): routers sold in Japan. No throughput, uptime nor restart button:
+  // the box is found by its internet connectivity sensor.
+  buffalo_airstation: {
+    platform: "buffalo_airstation", name: "Buffalo AirStation", color: "#c8102e", logo: "__IMG_FILE:buffalo.svg__",
+    website: "https://www.buffalo.jp", admin: "http://192.168.11.1",
+    models: [{ id: "buffalo_airstation", name: "Buffalo AirStation", re: /./, pic: "generic_router", fromDevice: true }],
+    keys: { wan: "internet", ip: "ipv4_address", ip6: "ipv6_address" },
+    anchorKeys: ["internet"],
+  },
 };
 
 // Link state of each state of the Cable Modem Monitor status sensor: [pill class, label key]. Locked and answering

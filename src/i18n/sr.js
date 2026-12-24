@@ -44,7 +44,7 @@ export default {
   minutes: "min",
   rpm: "о/мин",
   disk: "Диск",
-  no_box: "Није пронађен ниједан интернет рутер. Да ли је инсталирана подржана интеграција (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor)?",
+  no_box: "Није пронађен ниједан интернет рутер. Да ли је инсталирана подржана интеграција (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor, Buffalo AirStation)?",
   unknown_box: "Интернет рутер није пронађен",
   zoom_in: "Прикажи целу картицу",
   zoom_out: "Назад на компактни приказ",

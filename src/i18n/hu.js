@@ -42,7 +42,7 @@ export default {
   minutes: "p",
   rpm: "f/perc",
   disk: "Lemez",
-  no_box: "Nem található internetes router. Telepítve van egy támogatott integráció (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor)?",
+  no_box: "Nem található internetes router. Telepítve van egy támogatott integráció (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor, Buffalo AirStation)?",
   unknown_box: "Az internetes router nem található",
   zoom_in: "Teljes kártya megjelenítése",
   zoom_out: "Vissza a kompakt nézethez",

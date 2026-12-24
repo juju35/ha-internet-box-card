@@ -42,7 +42,7 @@ export default {
   minutes: "min",
   rpm: "tpm",
   disk: "Schijf",
-  no_box: "Geen internetmodem gevonden. Is er een ondersteunde integratie (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor) geïnstalleerd?",
+  no_box: "Geen internetmodem gevonden. Is er een ondersteunde integratie (Freebox, Livebox, SFR Box, Bbox, FRITZ!Box, Vodafone Station, Swisscom, Sagemcom F@st, Huawei LTE, ZTE Hyperbox, Starlink, Cable Modem Monitor, Buffalo AirStation) geïnstalleerd?",
   unknown_box: "Internetmodem niet gevonden",
   zoom_in: "Volledige kaart tonen",
   zoom_out: "Terug naar de compacte weergave",

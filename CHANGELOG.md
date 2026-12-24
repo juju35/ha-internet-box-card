@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.12.0 - 2026-12-24
+
+### Features
+- **Buffalo AirStation** routers ([ha-buffalo-airstation](https://github.com/AudricSan/ha-buffalo-airstation), custom): internet state, IPv4 / IPv6 addresses, connected devices. The router gives no throughput nor uptime: the sensors of the built-in UPnP/IGD integration can be set in `entities`.
+
 ## 3.11.0 - 2026-12-24
 
 ### Features
