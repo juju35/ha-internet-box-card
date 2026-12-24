@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **Buffalo AirStation**: the brand logo replaces the drawn router icon.
+
 ## 3.12.0 - 2026-12-24
 
 ### Features
