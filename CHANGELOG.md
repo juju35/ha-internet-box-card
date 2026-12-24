@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.11.0 - 2026-12-24
 
 ### Features
 - **Bouygues Bbox (hass-bbox2) 1.6.0 and later found again**: its entities now have translation keys and translated entity ids, which the card did not know, so it showed "No internet box found". They are matched by those keys, whatever the language or the entity ids; the older versions are still matched by their entity-id suffix. The missed calls of the phone line are shown too (#151).
