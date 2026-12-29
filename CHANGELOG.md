@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.12.3 - 2026-12-29
+
+### Performance
+- The card is lighter (357 → 307 KB, 128 → 102 KB compressed): the operator logos it carries are simplified and stored as text.
+
 ## 3.12.2 - 2026-12-27
 
 ### Fixes
