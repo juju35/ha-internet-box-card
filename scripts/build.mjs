@@ -10,15 +10,21 @@ import { bundle } from "./bundle.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const pkg = JSON.parse(readFileSync(`${root}package.json`, "utf8"));
-const b64 = (file) => readFileSync(`${root}images/${file}`).toString("base64");
+// An SVG as text rather than base64, a third longer and hardly compressed on its way to the browser. Escaped for the
+// double-quoted string and the src="…" it goes through.
+const dataUri = (file) => {
+  const svg = readFileSync(`${root}images/${file}`, "utf8").trim();
+  if (/[\\`]/.test(svg)) throw new Error(`images/${file}: a backslash or a backquote cannot be inlined`);
+  return `data:image/svg+xml,${svg.replace(/%/g, "%25").replace(/#/g, "%23").replace(/&/g, "%26").replace(/</g, "%3C").replace(/>/g, "%3E").replace(/'/g, "%27").replace(/"/g, "'").replace(/\s+/g, " ")}`;
+};
 
 const out = bundle("src/index.js")
   .replace("__VERSION__", pkg.version)
-  .replace("__IMG_LOGO__", `data:image/svg+xml;base64,${b64("free.svg")}`)
-  .replace("__IMG_ORANGE__", `data:image/svg+xml;base64,${b64("orange.svg")}`)
-  .replace("__IMG_SFR__", `data:image/svg+xml;base64,${b64("sfr.svg")}`)
-  .replace("__IMG_BBOX__", `data:image/svg+xml;base64,${b64("bbox.svg")}`)
-  .replace(/__IMG_FILE:([\w.-]+)__/g, (_, file) => (existsSync(`${root}images/${file}`) ? `data:image/svg+xml;base64,${b64(file)}` : ""));
+  .replace("__IMG_LOGO__", () => dataUri("free.svg"))
+  .replace("__IMG_ORANGE__", () => dataUri("orange.svg"))
+  .replace("__IMG_SFR__", () => dataUri("sfr.svg"))
+  .replace("__IMG_BBOX__", () => dataUri("bbox.svg"))
+  .replace(/__IMG_FILE:([\w.-]+)__/g, (_, file) => (existsSync(`${root}images/${file}`) ? dataUri(file) : ""));
 
 mkdirSync(`${root}dist`, { recursive: true });
 writeFileSync(`${root}dist/internet-box-card.js`, out);
