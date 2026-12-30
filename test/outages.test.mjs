@@ -36,7 +36,7 @@ test("outages: spans from the history (compressed rows), one still running ends 
     { start: NOW - 30 * H, end: NOW - 29 * H, open: false },
     { start: NOW - 2 * H, end: NOW, open: true },
   ]);
-  assert.deepEqual(json(outSpans([], "binary_sensor.wan", NOW)), { spans: [], from: null });
+  assert.deepEqual(json(outSpans([], "binary_sensor.wan", NOW)), { spans: [], from: null, unknown: [] });
 });
 
 test("outages: the month day by day, in Home Assistant's time zone, its availability over the history", () => {
@@ -65,6 +65,35 @@ test("outages: the month day by day, in Home Assistant's time zone, its availabi
   assert.equal(late.days[5].level, "nodata");
   assert.equal(late.days[11].level, "none");
   assert.equal(late.availability, 1);
+});
+
+test("outages: the time without a value is neither up nor down, and left out of the availability", () => {
+  const id = "binary_sensor.wan";
+  const month = Date.UTC(2026, 9, 1);
+  // Known from the 19th at 12:00, 24 h ago: 1 h without a value in the middle (unavailable, then unknown), no outage.
+  const rows = [row(NOW - 24 * H, "on"), row(NOW - 5 * H, "unavailable"), row(NOW - 4.5 * H, "unknown"), row(NOW - 4 * H, "on")];
+  const a = outSpans(rows, id, NOW);
+  assert.deepEqual(json(a), { spans: [], from: NOW - 24 * H, unknown: [{ start: NOW - 5 * H, end: NOW - 4 * H }] });
+  assert.equal(outMonth(a.spans, a.from, NOW, "UTC", a.unknown).availability, 1);
+  // 1 h down over 23 h known, not over 24 h; an outage ends where the state is lost.
+  const b = outSpans([...rows.slice(0, 1), row(NOW - 6 * H, "off"), ...rows.slice(1)], id, NOW);
+  assert.deepEqual(json(b.spans), [{ start: NOW - 6 * H, end: NOW - 5 * H, open: false }]);
+  assert.ok(Math.abs(outMonth(b.spans, b.from, NOW, "UTC", b.unknown).availability - 22 / 23) < 1e-9);
+  assert.ok(Math.abs(outYear(b.spans, b.from, NOW, "UTC", b.unknown).availability - 22 / 23) < 1e-9);
+  // Never a value: no availability, no data on any day nor month.
+  const c = outSpans([row(Date.UTC(2026, 8, 1), "unknown")], id, NOW);
+  assert.deepEqual(json(c.unknown), [{ start: Date.UTC(2026, 8, 1), end: NOW }]);
+  const m = outMonth(c.spans, c.from, NOW, "UTC", c.unknown);
+  assert.equal(m.availability, null);
+  assert.ok(m.days.slice(0, 20).every((d) => d.level === "nodata"));
+  assert.equal(m.days[20].level, "future");
+  const y = outYear(c.spans, c.from, NOW, "UTC", c.unknown);
+  assert.equal(y.availability, null);
+  assert.ok(y.months.every((x) => !x.covered));
+  // A whole day lost: that day only.
+  const d = outSpans([row(month, "on"), row(month + 47 * H, "unavailable"), row(month + 73 * H, "on")], id, NOW);
+  const days = outMonth(d.spans, d.from, NOW, "UTC", d.unknown).days;
+  assert.deepEqual([days[1].level, days[2].level, days[3].level], ["none", "nodata", "none"]);
 });
 
 test("outages: twelve months, the months before the history not covered; the history asked from 11 months back", () => {

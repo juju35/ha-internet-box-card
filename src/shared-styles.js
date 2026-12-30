@@ -793,7 +793,7 @@ export class InternetBoxBase extends HTMLElement {
     if (this._outKey !== key || !this._outHist) return { loading: true };
     const minute = Math.floor(now / 60e3);
     if (this._outCalc?.minute === minute && this._outCalc.hist === this._outHist) return this._outCalc.data;
-    const { spans, from } = outSpans(this._outHist[id], id, now);
+    const { spans, from, unknown } = outSpans(this._outHist[id], id, now);
     // Boot instants: the boot sensor's history (dates, or seconds since boot), and the box's current uptime.
     const boots = (boot ? this._outHist[boot] || [] : []).map(outRow).map(({ at, state }) => {
       const n = Number(state);
@@ -805,7 +805,7 @@ export class InternetBoxBase extends HTMLElement {
       .slice(-3)
       .reverse()
       .map((s) => ({ ...s, cause: outCause(s, boots.filter(Number.isFinite), this._outFw || []) }));
-    const data = { spans, from, month: outMonth(spans, from, now, tz), year: outYear(spans, from, now, tz), last, down: spans.at(-1)?.open === true };
+    const data = { spans, from, month: outMonth(spans, from, now, tz, unknown), year: outYear(spans, from, now, tz, unknown), last, down: spans.at(-1)?.open === true };
     this._outCalc = { minute, hist: this._outHist, data };
     return data;
   }

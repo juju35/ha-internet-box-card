@@ -298,7 +298,7 @@ export class InternetBoxCard extends InternetBoxBase {
     const legend = `<div class="legend">${keys.map(([k, v]) => `<span><i class="${k}"></i>${esc(v)}</span>`).join("")}</div>`;
     // Days the recorder no longer keeps: greyed, and how long it keeps the history.
     const kept =
-      m.days.some((d) => d.level === "nodata") || out.year.months.some((x) => !x.covered)
+      out.from >= out.year.months[1].start
         ? `<div class="kept">${esc(this._t("history_kept"))} ${esc(this._outDays(Math.max(1, Math.round((Date.now() - out.from) / 864e5))))}</div>`
         : "";
     // A line cut says which line went down (the kind of connection the card knows).

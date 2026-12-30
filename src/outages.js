@@ -44,14 +44,22 @@ export const outRow = (r) => {
   return { at: at !== undefined ? at * 1000 : Date.parse(r.last_changed ?? r.last_updated), state: r.s ?? r.state };
 };
 
-/** The outages of a state history: { start, end, open } in time order (an outage still running ends now, open), and
- *  `from`, the first instant the history knows (null without any row). */
+/** The outages of a state history: { start, end, open } in time order (an outage still running ends now, open),
+ *  `from`, the first instant the history knows (null without any row), and `unknown`, the periods since then when the
+ *  link entity had no value (unavailable, unknown): neither up nor down, left out of the availability. */
 export const outSpans = (rows, id, now) => {
   const list = (rows || []).map(outRow).filter((r) => Number.isFinite(r.at)).sort((a, b) => a.at - b.at);
   const spans = [];
+  const unknown = [];
   let start = null;
+  let blind = null;
   for (const r of list) {
     const down = outDown(id, r.state);
+    if (down === null) blind ??= r.at;
+    else if (blind !== null) {
+      unknown.push({ start: blind, end: r.at });
+      blind = null;
+    }
     if (down && start === null) start = r.at;
     else if (!down && start !== null) {
       spans.push({ start, end: r.at, open: false });
@@ -59,7 +67,8 @@ export const outSpans = (rows, id, now) => {
     }
   }
   if (start !== null) spans.push({ start, end: now, open: true });
-  return { spans, from: list.length ? list[0].at : null };
+  if (blind !== null) unknown.push({ start: blind, end: now });
+  return { spans, from: list.length ? list[0].at : null, unknown };
 };
 
 export const OUT_UPDATE_SLACK = 15 * 60000;
@@ -86,12 +95,20 @@ export const outUpdates = (rows) => {
   return out.filter(Number.isFinite);
 };
 
-// Time down within [a, b).
+// Time of the periods (outages, or unknown ones) within [a, b).
 const outWithin = (spans, a, b) => spans.reduce((n, s) => n + Math.max(0, Math.min(s.end, b) - Math.max(s.start, a)), 0);
 
+// Time within [a, b) the state of the link is known: since the history starts, less the unknown periods.
+const outKnown = (from, unknown, a, b) => {
+  if (from === null) return 0;
+  const start = Math.max(a, from);
+  return Math.max(0, b - start - outWithin(unknown, start, b));
+};
+
 /** The month of `now` day by day: each day's time down and its level (none, tiny, short, long, future, nodata), the
- *  month's availability (over the time the history covers), its outages, the longest one, and today's index. */
-export const outMonth = (spans, from, now, tz) => {
+ *  month's availability (over the time the state of the link is known), its outages, the longest one, and today's
+ *  index. A day without any known state has no data. */
+export const outMonth = (spans, from, now, tz, unknown = []) => {
   const p = outParts(now, tz);
   const days = [];
   for (let d = 1; ; d++) {
@@ -101,7 +118,7 @@ export const outMonth = (spans, from, now, tz) => {
     const down = outWithin(spans, start, Math.min(end, now));
     let level = "none";
     if (start > now) level = "future";
-    else if (from === null || end <= from) level = "nodata";
+    else if (!outKnown(from, unknown, start, Math.min(end, now)) && start < now) level = "nodata";
     else if (down > 0) {
       // The day's level is its longest outage: under 5 min, under 30 min, longer.
       const top = Math.max(...spans.filter((s) => s.start < end && s.end > start).map((s) => s.end - s.start));
@@ -111,16 +128,16 @@ export const outMonth = (spans, from, now, tz) => {
   }
   const start = days[0].start;
   const end = outWall(p.y, p.mo + 1, 1, tz);
-  const seen = from === null ? 0 : Math.max(0, now - Math.max(start, from));
+  const seen = outKnown(from, unknown, start, now);
   const down = outWithin(spans, start, now);
   const inMonth = spans.filter((s) => s.end > start && s.start < end);
   const longest = inMonth.reduce((a, s) => (!a || s.end - s.start > a.end - a.start ? s : a), null);
   return { days, today: p.d - 1, availability: seen ? Math.max(0, 1 - down / seen) : null, count: inMonth.length, longest, start };
 };
 
-/** The last twelve months, this one last: the time down in each and whether the history covers it, and the
- *  availability over the whole time it covers. */
-export const outYear = (spans, from, now, tz) => {
+/** The last twelve months, this one last: the time down in each and whether the state of the link is known at some
+ *  point of it, and the availability over the whole time it is known. */
+export const outYear = (spans, from, now, tz, unknown = []) => {
   const p = outParts(now, tz);
   const months = [];
   let seen = 0;
@@ -128,10 +145,11 @@ export const outYear = (spans, from, now, tz) => {
   for (let k = OUT_MONTHS - 1; k >= 0; k--) {
     const start = outWall(p.y, p.mo - k, 1, tz);
     const end = Math.min(now, outWall(p.y, p.mo - k + 1, 1, tz));
-    const covered = from !== null && end > from;
+    const known = outKnown(from, unknown, start, end);
+    const covered = known > 0;
     const d = covered ? outWithin(spans, start, end) : 0;
     if (covered) {
-      seen += end - Math.max(start, from);
+      seen += known;
       down += d;
     }
     months.push({ start, down: d, covered });
