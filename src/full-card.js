@@ -437,7 +437,16 @@ export class InternetBoxCard extends InternetBoxBase {
         "calls"
       )}</div><div class="v">${value}</div></div>${reset}</div>`);
     }
-    if (box.trackers.length) {
+    // The connected devices: a sensor that counts them (Bell Giga Hub, or the `entities` option's), else the client trackers.
+    const devices = this._s(sc.devices);
+    if (devices) {
+      const n = num(devices);
+      tiles.push(`<div class="tile svc clickable ${n === null ? "off" : "ok"}" role="button" tabindex="0" data-key="${devices.entity_id}" data-entity="${
+        devices.entity_id
+      }"><span>${svgIcon(ICONS.devices)}</span><div><div class="k">${this._t("devices_short")}</div><div class="v">${
+        n === null ? this._t("unavailable") : Math.round(n)
+      }</div></div></div>`);
+    } else if (box.trackers.length) {
       // Unavailable / unknown trackers are left out of the count; when none is known, the tile says so.
       const known = box.trackers.filter((id) => !noValue(this._s(id)));
       const home = known.filter((id) => this._s(id).state === "home").length;

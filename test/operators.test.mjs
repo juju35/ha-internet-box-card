@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load } from "./load.mjs";
 
-const { discover, listBoxes, boxModel, brandOf, bootSec, lineOf, OPERATORS, InternetBoxCard, InternetBoxMiniCard } = load("internet-box-card.js", [
+const { discover, listBoxes, boxModel, brandOf, bootSec, lineOf, OPERATORS, withEntities, InternetBoxCard, InternetBoxMiniCard } = load("internet-box-card.js", [
   "InternetBoxCard",
   "InternetBoxMiniCard",
   "discover",
@@ -14,6 +14,7 @@ const { discover, listBoxes, boxModel, brandOf, bootSec, lineOf, OPERATORS, Inte
   "bootSec",
   "lineOf",
   "OPERATORS",
+  "withEntities",
 ]);
 
 // [entity id, translation key or null, state, attributes, device id (default: the box)].
@@ -149,6 +150,8 @@ const gigahub = () =>
     ["sensor.giga_hub_last_boot", "last_boot", "2026-12-01T10:00:00+00:00", { device_class: "timestamp" }],
     ["sensor.giga_hub_public_ip", "public_ip", "203.0.113.55"],
     ["sensor.giga_hub_fibre_module_temperature", "fibre_temperature", "48.5", { unit_of_measurement: "°C", device_class: "temperature" }],
+    ["sensor.giga_hub_devices_connected", "devices_connected", "23"],
+    ["sensor.giga_hub_wi_fi_devices", "wifi_devices", "17"],
     ["button.giga_hub_run_speed_test", "run_speed_test", "unknown"],
     ["button.giga_hub_restart", null, "unknown", { device_class: "restart" }],
     // A Wi-Fi device the user named: a device of its own, linked to the hub.
@@ -164,6 +167,7 @@ test("Bell Giga Hub: found with its internet rates, not the fibre, speed test, p
     JSON.stringify(Object.entries(box.scalars).sort()),
     JSON.stringify([
       ["boot", "sensor.giga_hub_last_boot"],
+      ["devices", "sensor.giga_hub_devices_connected"],
       ["ip", "sensor.giga_hub_public_ip"],
       ["rate_down", "sensor.giga_hub_download_speed"],
       ["rate_up", "sensor.giga_hub_upload_speed"],
@@ -183,6 +187,16 @@ test("the full and mini cards render a Bell Giga Hub: name, colour, address of t
   assert.match(html, /203\.0\.113\.55/);
   assert.match(html, /href="http:\/\/192\.168\.2\.50"/);
   assert.match(renderWith(InternetBoxMiniCard, gigahub()), /Bell Giga Hub/);
+});
+
+test("the connected devices sensor fills the services section: the hub's, or the one of `entities` (#165)", () => {
+  const tile = (html) => html.match(/data-entity="([^"]*devices[^"]*)"[\s\S]*?<div class="v">([^<]*)</)?.slice(1).join(" ");
+  const hass = gigahub();
+  assert.equal(tile(renderWith(InternetBoxCard, hass)), "sensor.giga_hub_devices_connected 23");
+  const own = withEntities(discover(hass), { devices: "sensor.my_devices" });
+  assert.equal(own.scalars.devices, "sensor.my_devices");
+  hass.states["sensor.giga_hub_devices_connected"].state = "unavailable";
+  assert.match(tile(renderWith(InternetBoxCard, hass)), /Unavailable/i);
 });
 
 test("KPN Box 12 on the Livebox integration is branded KPN", () => {

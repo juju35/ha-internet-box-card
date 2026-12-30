@@ -249,7 +249,7 @@ export const discoverSpeedtest = (hass, config) => {
 };
 
 // The `entities` option's box values: sensors of the user's choice, replacing those found on the box.
-export const BOX_KEYS = ["rate_down", "rate_up", "sync_down", "sync_up", "ip", "boot", "wifi", "missed"];
+export const BOX_KEYS = ["rate_down", "rate_up", "sync_down", "sync_up", "ip", "boot", "wifi", "missed", "devices"];
 export const withEntitiesCache = new WeakMap();
 export const withEntities = (box, entities) => {
   if (!box || !entities || typeof entities !== "object") return box;
@@ -382,6 +382,7 @@ export const discover = (hass, boxId) => {
         else if (domain === "sensor" && keys.line_status && k === keys.line_status) box.scalars.line_status = id;
         else if (domain === "sensor" && keys.infra && k === keys.infra) box.scalars.infra = id;
         else if (keys.wifi && k === keys.wifi) box.scalars.wifi = id;
+        else if (own && domain === "sensor" && keys.devices && k === keys.devices) box.scalars.devices = id;
         else if (isAlt(op, e, "wifi")) box.scalars.wifi ??= id;
         else if (own && domain === "button" && keys.mark_read && k === keys.mark_read) box.scalars.mark_read = id;
         // A restart button with a translation key of its own is a reconnect button (FRITZ!Box `reconnect`, Vodafone

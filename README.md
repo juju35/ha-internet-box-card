@@ -70,7 +70,7 @@ Entities are **discovered automatically**, you don't have to pick them one by on
 - A check button next to the missed calls marks them as read, shown only when there are missed calls and the integration has that button
 - A restart button at the top right of the full card reboots the box, after a confirmation popup; shown only when the integration exposes it
 - Colors turn orange / red when a threshold is crossed (temperatures, disk usage, missed calls); the temperature and disk usage thresholds can be set
-- Click any value (except the connected devices count, a total over several trackers) to open its Home Assistant history (more-info dialog)
+- Click any value (except a connected devices count made over several trackers) to open its Home Assistant history (more-info dialog)
 - Click the operator logo to open its website, and the box picture to open the box admin interface
 - Visual editor in the dashboard UI for both cards (no YAML needed)
 - Light and dark mode, 22 languages (English, French, German, Spanish, Serbian Cyrillic and Latin, Italian, Dutch, European Portuguese, Polish, Romanian, Danish, Swedish, Bulgarian, Russian, Ukrainian, Hungarian, Slovak, Czech, Slovenian, Latvian and Greek, see [Translations](#translations))
@@ -132,7 +132,7 @@ Each section shows only what the integration exposes. Built-in integrations ship
 
 | Integration | Boxes | Discovered |
 |---|---|---|
-| <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/bell.svg" alt="" width="16"> [Bell Giga Hub](https://github.com/miskopisko/ha-gigahub) (custom) | Bell (Canada): Giga Hub (F@st 5690) | Internet download / upload rates, internet status, public IP, uptime (last boot), fibre module temperature, reboot. For the fibre rates (Fibe TV and voice included), set `rate_down` / `rate_up` in the `entities` option |
+| <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/bell.svg" alt="" width="16"> [Bell Giga Hub](https://github.com/miskopisko/ha-gigahub) (custom) | Bell (Canada): Giga Hub (F@st 5690) | Internet download / upload rates, internet status, public IP, uptime (last boot), fibre module temperature, connected devices, reboot. The integration has no Wi-Fi switch, so no Wi-Fi tile. For the fibre rates (Fibe TV and voice included), set `rate_down` / `rate_up` in the `entities` option |
 | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/images/sagemcom.svg" alt="" width="16"> [Sagemcom F@st](https://github.com/imicknl/ha-sagemcom-fast) (custom) | Bell (Canada): Home Hub 3000 (F@st 5566), Home Hub 4000 (F@st 5689), Giga Hub (F@st 5689E, 5690); Optus (Australia): F@st 3864 | Connected devices, reboot |
 
 <a id="any-country-4g--5g-and-satellite"></a>
@@ -151,7 +151,7 @@ Each section shows only what the integration exposes. Built-in integrations ship
 
 Home Assistant 2024.8 or later, and one of the integrations above configured.
 
-The connected devices count uses the `device_tracker` entities of the integration, which are often disabled by default: enable the ones you want to follow.
+The connected devices count uses the `device_tracker` entities of the integration, which are often disabled by default: enable the ones you want to follow. The Bell Giga Hub counts them itself, in a sensor.
 
 On a Freebox, the restart button needs the **Freebox settings modification** permission: if pressing it fails with an `insufficient_rights` error, open Freebox OS ([mafreebox.freebox.fr](https://mafreebox.freebox.fr)) → **Freebox settings** → **Access management** → **Applications**, and allow **Modification des réglages de la Freebox** for the **Home Assistant** application.
 
@@ -304,6 +304,16 @@ The cards find the box's sensors and the speed test by themselves. `entities` se
 | `rate_down`, `rate_up` | The box's download and upload rates |
 | `sync_down`, `sync_up` | The line's sync rates |
 | `ip`, `boot`, `wifi`, `missed` | The public IP address, the last boot, the Wi-Fi switch, the missed calls |
+| `devices` | A sensor that counts the connected devices, shown instead of the count of the box's trackers |
+
+Each value is an entity id, set under `entities` (not at the root of the card, and not `true`):
+
+```yaml
+type: custom:internet-box-card
+entities:
+  wifi: switch.my_box_wifi
+  devices: sensor.my_box_connected_devices
+```
 
 ## Supported models
 
