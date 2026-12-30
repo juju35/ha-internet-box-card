@@ -12,6 +12,11 @@ export const OUT_TINY = 5 * 60000;
 export const OUT_SHORT = 30 * 60000;
 export const OUT_BOOT_SLACK = 2 * 60000;
 export const OUT_MONTHS = 12;
+// A refresh asks for what came since the last one only, less the time the recorder may take to write a state; the whole
+// history is read again once a day. The state lost for longer than an hour within an outage makes two outages.
+export const OUT_OVERLAP = 2 * 60000;
+export const OUT_WHOLE = 24 * 3600000;
+export const OUT_LOST = 3600000;
 // The share of the month without a state from which the card says so.
 export const OUT_GAP = 0.01;
 
@@ -48,23 +53,31 @@ export const outRow = (r) => {
 
 /** The outages of a state history: { start, end, open } in time order (an outage still running ends now, open),
  *  `from`, the first instant the history knows (null without any row), and `unknown`, the periods since then when the
- *  link entity had no value (unavailable, unknown): neither up nor down, left out of the availability. */
+ *  link entity had no value (unavailable, unknown): neither up nor down, left out of the availability. A line down
+ *  before and after a short period without a value (Home Assistant restarted) is a single outage. */
 export const outSpans = (rows, id, now) => {
   const list = (rows || []).map(outRow).filter((r) => Number.isFinite(r.at)).sort((a, b) => a.at - b.at);
   const spans = [];
   const unknown = [];
   let start = null;
   let blind = null;
+  // The outage the state was lost in, taken up again when the line is still down once it is back.
+  let lost = null;
   for (const r of list) {
     const down = outDown(id, r.state);
     if (down === null) blind ??= r.at;
     else if (blind !== null) {
       unknown.push({ start: blind, end: r.at });
-      blind = null;
+      if (down && lost && r.at - blind <= OUT_LOST) {
+        spans.pop();
+        start = lost.start;
+      }
+      blind = lost = null;
     }
     if (down && start === null) start = r.at;
     else if (!down && start !== null) {
       spans.push({ start, end: r.at, open: false });
+      if (down === null) lost = spans.at(-1);
       start = null;
     }
   }
@@ -72,6 +85,10 @@ export const outSpans = (rows, id, now) => {
   if (blind !== null) unknown.push({ start: blind, end: now });
   return { spans, from: list.length ? list[0].at : null, unknown };
 };
+
+/** A history with what came since `since` added: the recorder's answer starts with the state at that instant, known
+ *  already. */
+export const outMerge = (rows, more, since) => [...(rows || []).filter((r) => outRow(r).at <= since), ...(more || []).filter((r) => outRow(r).at > since + 1)];
 
 export const OUT_UPDATE_SLACK = 15 * 60000;
 
@@ -82,23 +99,30 @@ export const outCause = (span, boots, updates = []) => {
   return updates.some((u) => u >= span.start - OUT_UPDATE_SLACK && u <= span.end + OUT_UPDATE_SLACK) ? "update" : "restart";
 };
 
-/** The instants a firmware version changed in a full history (rows with attributes): the `installed_version` of an
- *  update entity, the `firmware_version` of a router tracker, else the state of a firmware sensor. */
-export const outUpdates = (rows) => {
+/** The firmware versions of a full history (rows with attributes), each with the instant it came: { at, version }. The
+ *  `installed_version` of an update entity, the `firmware_version` of a router tracker, else the state of a firmware
+ *  sensor. */
+export const outVersions = (rows) => {
   const out = [];
-  let prev;
   for (const r of rows || []) {
     const a = r.a ?? r.attributes ?? {};
-    const v = a.installed_version ?? a.firmware_version ?? (a.connection_type === undefined ? (r.s ?? r.state) : undefined);
-    if (v === undefined || v === null || v === "" || v === "unavailable" || v === "unknown") continue;
-    if (prev !== undefined && v !== prev) out.push(outRow(r).at);
-    prev = v;
+    const version = a.installed_version ?? a.firmware_version ?? (a.connection_type === undefined ? (r.s ?? r.state) : undefined);
+    if (version === undefined || version === null || version === "" || version === "unavailable" || version === "unknown") continue;
+    const { at } = outRow(r);
+    if (Number.isFinite(at) && version !== out.at(-1)?.version) out.push({ at, version });
   }
-  return out.filter(Number.isFinite);
+  return out;
 };
 
+/** The instants a firmware version changed: every version but the first one known. */
+export const outUpdates = (versions) => versions.slice(1).map((v) => v.at);
+
 // Time of the periods (outages, or unknown ones) within [a, b).
-const outWithin = (spans, a, b) => spans.reduce((n, s) => n + Math.max(0, Math.min(s.end, b) - Math.max(s.start, a)), 0);
+const outWithin = (spans, a, b) => (b <= a ? 0 : spans.reduce((n, s) => n + Math.max(0, Math.min(s.end, b) - Math.max(s.start, a)), 0));
+
+// Time known to be down within [a, b): the outages, less the periods without a value within them.
+const outDownKnown = (spans, unknown, a, b) =>
+  outWithin(spans, a, b) - spans.reduce((n, s) => n + outWithin(unknown, Math.max(s.start, a), Math.min(s.end, b)), 0);
 
 // Time within [a, b) the state of the link is known: since the history starts, less the unknown periods.
 const outKnown = (from, unknown, a, b) => {
@@ -131,7 +155,7 @@ export const outMonth = (spans, from, now, tz, unknown = []) => {
   const start = days[0].start;
   const end = outWall(p.y, p.mo + 1, 1, tz);
   const seen = outKnown(from, unknown, start, now);
-  const down = outWithin(spans, start, now);
+  const down = outDownKnown(spans, unknown, start, now);
   const inMonth = spans.filter((s) => s.end > start && s.start < end);
   const longest = inMonth.reduce((a, s) => (!a || s.end - s.start > a.end - a.start ? s : a), null);
   return { days, today: p.d - 1, availability: seen ? Math.max(0, 1 - down / seen) : null, count: inMonth.length, longest, start, known: seen, unknown: outWithin(unknown, start, now) };
@@ -152,7 +176,7 @@ export const outYear = (spans, from, now, tz, unknown = []) => {
     const d = covered ? outWithin(spans, start, end) : 0;
     if (covered) {
       seen += known;
-      down += d;
+      down += outDownKnown(spans, unknown, start, end);
     }
     months.push({ start, down: d, covered });
   }

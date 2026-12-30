@@ -4,6 +4,10 @@
 
 ### Fixes
 - **Internet outages** (`show_outages`): the time the link entity was `unknown` or `unavailable` no longer counts as time online. The availability of the month and of the twelve months is worked out over the time its state is known, with a line that says how much is known and how much is not (*99.74 % over 18 d 5 h known · 1 d 7 h without data*) when at least 1 % of the month is missing, and *Undetermined* when it never was; a day without any known state is drawn as without data (#163).
+- **Internet outages**: a line down before and after Home Assistant restarted is counted as one outage, not two.
+
+### Performance
+- **Internet outages**: the refresh every 5 minutes asks the recorder for what came since the last one, no longer for the whole twelve months; those are read again once a day.
 
 ## 3.12.3 - 2026-12-29
 

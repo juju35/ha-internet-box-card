@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load } from "./load.mjs";
 
-const { outDown, outSpans, outMonth, outYear, outCause, outUpdates, outFrom, outParts, InternetBoxCard } = load("internet-box-card.js", [
+const { outDown, outSpans, outMonth, outYear, outCause, outUpdates, outVersions, outMerge, outFrom, outParts, InternetBoxCard } = load("internet-box-card.js", [
   "outUpdates",
+  "outVersions",
+  "outMerge",
   "outDown",
   "outSpans",
   "outMonth",
@@ -118,10 +120,11 @@ test("outages: a boot around an outage makes it a restart", () => {
   assert.equal(outCause(s, [5000e3], [1250e3]), "line", "no boot, no restart");
 });
 
+const changes = (rows) => outUpdates(outVersions(rows));
 test("outages: the firmware changes from an update entity's installed version or a tracker's firmware attribute", () => {
   assert.deepEqual(
     json(
-      outUpdates([
+      changes([
         { s: "off", a: { installed_version: "4.13.0" }, lu: 100 },
         { s: "on", a: { installed_version: "4.13.0", latest_version: "4.13.1" }, lu: 200 },
         { s: "off", a: { installed_version: "4.13.1" }, lu: 300 },
@@ -131,7 +134,7 @@ test("outages: the firmware changes from an update entity's installed version or
   );
   assert.deepEqual(
     json(
-      outUpdates([
+      changes([
         { s: "home", a: { connection_type: "ftth", firmware_version: "4.12" }, lu: 10 },
         { s: "unavailable", a: {}, lu: 20 },
         { s: "home", a: { connection_type: "ftth", firmware_version: "4.13" }, lu: 30 },
@@ -139,6 +142,29 @@ test("outages: the firmware changes from an update entity's installed version or
     ),
     [30e3]
   );
+});
+
+test("outages: the state lost for a moment within an outage: one outage; lost for long, two", () => {
+  const id = "binary_sensor.wan";
+  const make = (back) => outSpans([row(NOW - 9 * H, "on"), row(NOW - 6 * H, "off"), row(NOW - 5 * H, "unavailable"), row(NOW - 5 * H + back, "off"), row(NOW - 2 * H, "on")], id, NOW);
+  const a = make(0.5 * H);
+  assert.deepEqual(json(a.spans), [{ start: NOW - 6 * H, end: NOW - 2 * H, open: false }]);
+  // 3.5 h known down over 8.5 h known
+  assert.ok(Math.abs(outMonth(a.spans, a.from, NOW, "UTC", a.unknown).availability - 5 / 8.5) < 1e-9);
+  assert.ok(Math.abs(outYear(a.spans, a.from, NOW, "UTC", a.unknown).availability - 5 / 8.5) < 1e-9);
+  assert.equal(make(1.5 * H).spans.length, 2);
+  // Back online after the gap, then down again: two
+  assert.equal(outSpans([row(NOW - 6 * H, "off"), row(NOW - 5 * H, "unknown"), row(NOW - 4.9 * H, "on"), row(NOW - 4 * H, "off")], id, NOW).spans.length, 2);
+  // Still down now
+  assert.deepEqual(json(outSpans([row(NOW - 3 * H, "off"), row(NOW - 2 * H, "unavailable"), row(NOW - 1.9 * H, "off")], id, NOW).spans), [{ start: NOW - 3 * H, end: NOW, open: true }]);
+});
+
+test("outages: what came since the last answer is added to the history", () => {
+  const since = NOW - H;
+  const old = [row(NOW - 5 * H, "on"), row(NOW - 0.5 * H, "off")];
+  // The answer starts with the state at `since`, known already, and tells the last two minutes again
+  assert.deepEqual(json(outMerge(old, [row(since, "on"), row(NOW - 0.5 * H, "off"), row(NOW - 0.2 * H, "on")], since)), [row(NOW - 5 * H, "on"), row(NOW - 0.5 * H, "off"), row(NOW - 0.2 * H, "on")]);
+  assert.deepEqual(json(outMerge(old.slice(0, 1), undefined, since)), old.slice(0, 1));
 });
 
 const devices = { router: { id: "router", name: "Freebox v9 (r1)", model_id: "fbxgw9-r1", config_entries: ["e"] } };
@@ -245,4 +271,38 @@ test("card: an outage running now is red today and shown as ongoing", async () =
   // The banner: "Offline · 20 min" and "Outage since …" under the title.
   assert.match(el.html, /Offline · 20 min/);
   assert.match(el.html, /Outage since \d\d:\d\d/);
+});
+
+test("card: the refresh asks for what came since the last one, the whole history once a day", async () => {
+  const start = Date.now();
+  const calls = [];
+  let rows = [row(start - 400 * H, "home")];
+  const el = new InternetBoxCard();
+  el._config = { box: "router", show_outages: true, show_history: false };
+  el._hass = hassWith(calls, []);
+  const callWS = el._hass.callWS;
+  el._hass.callWS = async (msg) => (msg.type === "history/history_during_period" ? (calls.push(msg), { "device_tracker.router": rows }) : callWS(msg));
+  el._update = () => {
+    el.html = el._render();
+  };
+  const refresh = async () => {
+    el._update();
+    for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
+    return calls.filter((c) => c.type === "history/history_during_period").at(-1);
+  };
+  assert.equal(Date.parse((await refresh()).start_time), outFrom(start, "UTC"));
+  // Six minutes later
+  const later = () => {
+    el._outAt -= 6 * 60e3;
+    el._outEnd = el._outAt;
+    return el._outEnd;
+  };
+  const end = later();
+  rows = [row(end - 2 * 60e3, "home"), row(end + 60e3, "not_home"), row(end + 5 * 60e3, "home")];
+  assert.equal(Date.parse((await refresh()).start_time), end - 2 * 60e3);
+  assert.deepEqual(json(el._outHist["device_tracker.router"].map((r) => r.s)), ["home", "not_home", "home"]);
+  assert.match(el.html, /4 min/);
+  later();
+  el._outWholeAt -= 25 * H;
+  assert.equal(Date.parse((await refresh()).start_time), outFrom(start, "UTC"));
 });
