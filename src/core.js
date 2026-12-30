@@ -898,12 +898,13 @@ export const OPERATORS = {
   // Bell Giga Hub (gigahub, miskopisko/ha-gigahub, custom, local): fibre box of Bell Canada (Sagemcom F@st 5690). The rates
   // are the internet ones (download_speed / upload_speed); fibre_download_speed / fibre_upload_speed count Fibe TV and voice
   // too. The reboot button has no key (device_class restart); the devices the user names have their own client_* keys.
+  // No client tracker: the connected devices are counted by a sensor (devices_connected).
   // The admin link is the device's configuration URL (the hub's address).
   gigahub: {
     platform: "gigahub", name: "Bell", color: "#00549a", logo: "__IMG_FILE:bell.svg__",
     website: "https://www.bell.ca", admin: null, line: "FTTH", anchorRestart: true,
     models: [{ id: "bell_giga_hub", name: "Bell Giga Hub", re: /./, pic: "generic_tower" }],
-    keys: { rate_down: "download_speed", rate_up: "upload_speed", wan: "internet", ip: "public_ip", boot: "last_boot" },
+    keys: { rate_down: "download_speed", rate_up: "upload_speed", wan: "internet", ip: "public_ip", boot: "last_boot", devices: "devices_connected" },
     anchorKeys: ["internet"],
   },
   // Huawei LTE (huawei_lte, built in): 4G / 5G routers (B535, B818, H122…). Rates in B/s, mobile connection, WAN IPs,

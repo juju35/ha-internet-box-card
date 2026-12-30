@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.13.0 - 2026-12-30
+
+### Features
+- **Bell Giga Hub**: the connected devices, counted by the integration's sensor, are shown in the services section (#165).
+- `entities.devices`: a sensor of your choice that counts the connected devices, for a box whose integration has no trackers.
+
 ## 3.12.4 - 2026-12-30
 
 ### Fixes
