@@ -2,7 +2,7 @@
 // Shared styles
 // ---------------------------------------------------------------------------
 import { ICONS, MODEM_LINK, PIC_FIT, modelPic, sceneSvg } from "./core.js";
-import { OUT_REFRESH, outCause, outUpdates, outFrom, outMonth, outRow, outSpans, outYear } from "./outages.js";
+import { OUT_OVERLAP, OUT_REFRESH, OUT_WHOLE, outCause, outFrom, outMerge, outMonth, outRow, outSpans, outUpdates, outVersions, outYear } from "./outages.js";
 import { CONFIRM_GUARD_MS, bootSec, esc, fireMoreInfo, fmtRate, fmtUptime, level, lineIcon, lineOf, missedCount, morph, noValue, normalizeConfig, numLang, parseDate, sameSig, svgIcon, t, threshold, tn, toBps, uptimeSec } from "./helpers.js";
 import { SPEEDTEST_RUN_MS, boxFor, boxModel, brandOf, deviceName, discoverSpeedtest, runService } from "./entity-discovery.js";
 
@@ -767,9 +767,12 @@ export class InternetBoxBase extends HTMLElement {
     const now = Date.now();
     const tz = this._hass.config?.time_zone;
     if (this._outKey !== key || now - this._outAt > OUT_REFRESH) {
+      const start = outFrom(now, tz);
+      // The same entities, over the same twelve months: only what came since the last answer.
+      const kept = this._outKey === key && this._outHist && this._outStart === start && now - this._outWholeAt < OUT_WHOLE ? this._outEnd - OUT_OVERLAP : null;
       this._outKey = key;
       this._outAt = now;
-      const period = { type: "history/history_during_period", start_time: new Date(outFrom(now, tz)).toISOString(), end_time: new Date(now).toISOString(), significant_changes_only: false };
+      const period = { type: "history/history_during_period", start_time: new Date(kept ?? start).toISOString(), end_time: new Date(now).toISOString(), significant_changes_only: false };
       Promise.resolve()
         .then(() =>
           Promise.all([
@@ -780,8 +783,15 @@ export class InternetBoxBase extends HTMLElement {
         )
         .then(([r, f]) => {
           if (this._outKey !== key) return;
-          this._outFw = fw.flatMap((e) => outUpdates(f?.[e]));
-          this._outHist = r || {};
+          const versions = fw.map((e) => outVersions(f?.[e]));
+          if (kept === null) {
+            Object.assign(this, { _outHist: r || {}, _outVersions: versions, _outStart: start, _outWholeAt: now });
+          } else {
+            this._outHist = Object.fromEntries([id, boot].filter(Boolean).map((e) => [e, outMerge(this._outHist[e], r?.[e], kept)]));
+            this._outVersions = this._outVersions.map((known, i) => [...known, ...versions[i].filter((v) => v.at > (known.at(-1)?.at ?? 0) && v.version !== known.at(-1)?.version)]);
+          }
+          this._outFw = this._outVersions.flatMap(outUpdates);
+          this._outEnd = now;
           this._outCalc = null;
           this._update();
         })
@@ -793,7 +803,7 @@ export class InternetBoxBase extends HTMLElement {
     if (this._outKey !== key || !this._outHist) return { loading: true };
     const minute = Math.floor(now / 60e3);
     if (this._outCalc?.minute === minute && this._outCalc.hist === this._outHist) return this._outCalc.data;
-    const { spans, from } = outSpans(this._outHist[id], id, now);
+    const { spans, from, unknown } = outSpans(this._outHist[id], id, now);
     // Boot instants: the boot sensor's history (dates, or seconds since boot), and the box's current uptime.
     const boots = (boot ? this._outHist[boot] || [] : []).map(outRow).map(({ at, state }) => {
       const n = Number(state);
@@ -805,7 +815,7 @@ export class InternetBoxBase extends HTMLElement {
       .slice(-3)
       .reverse()
       .map((s) => ({ ...s, cause: outCause(s, boots.filter(Number.isFinite), this._outFw || []) }));
-    const data = { spans, from, month: outMonth(spans, from, now, tz), year: outYear(spans, from, now, tz), last, down: spans.at(-1)?.open === true };
+    const data = { spans, from, month: outMonth(spans, from, now, tz, unknown), year: outYear(spans, from, now, tz, unknown), last, down: spans.at(-1)?.open === true };
     this._outCalc = { minute, hist: this._outHist, data };
     return data;
   }

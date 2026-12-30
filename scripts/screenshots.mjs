@@ -115,6 +115,9 @@ async function openCard(browser, s) {
           const t = Date.parse(`${at}:00Z`) / 1000;
           rows.push({ s: off, lu: t }, { s: up, lu: t + min * 60 });
         }
+        // 26 h without a state on 5 October (the box away from Home Assistant): the line with the time known and unknown.
+        const lost = Date.parse("2026-10-05T02:00:00Z") / 1000;
+        rows.push({ s: "unavailable", lu: lost }, { s: up, lu: lost + 26 * 3600 });
         if (cutNow) rows.push({ s: off, lu: Date.parse(now) / 1000 - 12 * 60 });
         return rows;
       };

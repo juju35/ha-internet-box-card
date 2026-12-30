@@ -4,7 +4,7 @@
 import { ICONS } from "./core.js";
 import { esc, fmtRate, fmtUptime, lineOf, noValue, num, numLang, svgIcon, temperature, toBps } from "./helpers.js";
 import { boxFor, brandOf, discoverSpeedtest, listBoxes, partitionLabel, shortName } from "./entity-discovery.js";
-import { OUT_SHORT, OUT_TINY } from "./outages.js";
+import { OUT_GAP, OUT_SHORT, OUT_TINY } from "./outages.js";
 import { BANNER_STYLE, BASE_STYLE, InternetBoxBase, watchOutside } from "./shared-styles.js";
 
 export const ring = (pct) => {
@@ -95,6 +95,7 @@ export const FULL_STYLE = `
   .cal .nodata, .legend .nodata { background: repeating-linear-gradient(135deg, #e3e6eb 0 3px, #eef1f6 3px 6px); }
   .cal .nodata { color: #9aa1ad; }
   .kept { margin-top: 4px; font-size: 11px; color: var(--secondary-text-color); opacity: .8; }
+  .known { margin: 6px 2px 0; font-size: 11px; color: var(--secondary-text-color); }
   .outs .row { gap: 10px; padding: 7px 2px; border-bottom: 1px solid color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
   .outs .row.crit { --c: #cc3b3b; } .outs .row.warn { --c: #c27400; }
   .outs .badge { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 16%, transparent); }
@@ -278,12 +279,21 @@ export class InternetBoxCard extends InternetBoxBase {
       `<div class="tile"><div class="k">${esc(k)}</div><div class="v ${cls}">${esc(v)}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ""}</div>`;
     const monthName = fmt({ month: "long" }, m.start);
     const avail = m.availability === null ? "" : m.availability >= 0.99 ? "ok" : m.availability >= 0.95 ? "warn" : "crit";
-    const tiles = `<div class="out-tiles">${tile(this._t("availability"), pct(m.availability), monthName, avail)}${tile(this._t("outages"), String(m.count))}${tile(
+    // The state of the link never known this month: nothing can be said of its outages.
+    const never = !m.known && m.unknown > 0;
+    const tiles = `<div class="out-tiles">${tile(this._t("availability"), never ? this._t("outage_undetermined") : pct(m.availability), monthName, avail)}${tile(this._t("outages"), never ? "—" : String(m.count))}${tile(
       this._t("longest"),
       longest ? dur(longest) : "—",
       longest ? fmt({ day: "numeric", month: "short" }, longest.start) : "",
       longest ? sev(longest.end - longest.start) : ""
     )}</div>`;
+    // The time without a state, once it counts (a restart of Home Assistant does not).
+    const gap = never
+      ? this._t("outage_never_known")
+      : m.unknown >= OUT_GAP * (m.known + m.unknown)
+        ? this._t("outage_known").replace("{1}", pct(m.availability)).replace("{2}", min(m.known)).replace("{3}", min(m.unknown))
+        : "";
+    const known = gap ? `<div class="known">${esc(gap)}</div>` : "";
     const cal = `<div class="out-sub">${esc(monthName)}</div><div class="cal" role="img" aria-label="${esc(`${this._t("outages")} · ${monthName}`)}">${m.days
       .map((d, i) => `<span class="${out.down && i === m.today ? "long" : d.level}" title="${esc(d.down ? min(d.down) : "")}">${d.d}</span>`)
       .join("")}</div>`;
@@ -298,7 +308,7 @@ export class InternetBoxCard extends InternetBoxBase {
     const legend = `<div class="legend">${keys.map(([k, v]) => `<span><i class="${k}"></i>${esc(v)}</span>`).join("")}</div>`;
     // Days the recorder no longer keeps: greyed, and how long it keeps the history.
     const kept =
-      m.days.some((d) => d.level === "nodata") || out.year.months.some((x) => !x.covered)
+      out.from >= out.year.months[1].start
         ? `<div class="kept">${esc(this._t("history_kept"))} ${esc(this._outDays(Math.max(1, Math.round((Date.now() - out.from) / 864e5))))}</div>`
         : "";
     // A line cut says which line went down (the kind of connection the card knows).
@@ -315,7 +325,9 @@ export class InternetBoxCard extends InternetBoxBase {
             )}</span></div>`;
           })
           .join("")}</div>`
-      : `<div class="muted" style="margin-top:8px">${esc(this._t("no_outage"))}</div>`;
+      : never
+        ? ""
+        : `<div class="muted" style="margin-top:8px">${esc(this._t("no_outage"))}</div>`;
     const y = out.year;
     const peak = Math.max(1, ...y.months.map((x) => x.down));
     const bars = this._outOpen
@@ -331,7 +343,7 @@ export class InternetBoxCard extends InternetBoxBase {
     const fold = `<button type="button" class="fold" data-action="outfold" aria-expanded="${!!this._outOpen}">${svgIcon(ICONS.chevron)}${esc(
       this._t("outage_months")
     )}<span class="end">${esc(pct(y.availability))}</span></button>${bars}`;
-    return `<div>${title}${tiles}${cal}${legend}${kept}${rows}${fold}</div>`;
+    return `<div>${title}${tiles}${known}${cal}${legend}${kept}${rows}${fold}</div>`;
   }
 
   // "10 days" in the card's language.
