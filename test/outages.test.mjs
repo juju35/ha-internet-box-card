@@ -200,6 +200,30 @@ test("card: off by default, no history asked; with show_outages, the section, th
   assert.match(el.html, /aria-expanded="true"/);
 });
 
+test("card: the time known and unknown is told, not for a restart; never known, undetermined", async () => {
+  const shown = async (rows) => {
+    const el = new InternetBoxCard();
+    el._config = { box: "router", show_outages: true, show_history: false };
+    el._hass = hassWith([], rows);
+    el._update = () => {
+      el.html = el._render();
+    };
+    el._update();
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    return el.html;
+  };
+  // Minutes, so that the test holds in the first hours of a month too
+  const at = (min) => Date.now() - min * 60e3;
+  const part = await shown([row(at(20), "home"), row(at(15), "unavailable"), row(at(5), "home")]);
+  assert.match(part, /<div class="known">100\.00 % over \d+ min known · \d+ min without data<\/div>/);
+  assert.doesNotMatch(await shown([row(at(400), "home"), row(at(5), "unavailable"), row(at(4), "home")]), /class="known"/);
+  const never = await shown([row(at(20), "unavailable")]);
+  assert.match(never, /Undetermined/);
+  assert.match(never, /<div class="known">Availability undetermined/);
+  assert.doesNotMatch(never, /No outage this month/);
+});
+
 test("card: an outage running now is red today and shown as ongoing", async () => {
   const calls = [];
   const rows = [row(Date.now() - 400 * H, "home"), row(Date.now() - 20 * 60e3, "not_home")];

@@ -12,6 +12,8 @@ export const OUT_TINY = 5 * 60000;
 export const OUT_SHORT = 30 * 60000;
 export const OUT_BOOT_SLACK = 2 * 60000;
 export const OUT_MONTHS = 12;
+// The share of the month without a state from which the card says so.
+export const OUT_GAP = 0.01;
 
 /** Year, month (0-11) and day of an instant in `tz` (Home Assistant's time zone; the browser's without one). */
 export const outParts = (ms, tz) => {
@@ -107,7 +109,7 @@ const outKnown = (from, unknown, a, b) => {
 
 /** The month of `now` day by day: each day's time down and its level (none, tiny, short, long, future, nodata), the
  *  month's availability (over the time the state of the link is known), its outages, the longest one, and today's
- *  index. A day without any known state has no data. */
+ *  index, and the time known and unknown since the history starts. A day without any known state has no data. */
 export const outMonth = (spans, from, now, tz, unknown = []) => {
   const p = outParts(now, tz);
   const days = [];
@@ -132,7 +134,7 @@ export const outMonth = (spans, from, now, tz, unknown = []) => {
   const down = outWithin(spans, start, now);
   const inMonth = spans.filter((s) => s.end > start && s.start < end);
   const longest = inMonth.reduce((a, s) => (!a || s.end - s.start > a.end - a.start ? s : a), null);
-  return { days, today: p.d - 1, availability: seen ? Math.max(0, 1 - down / seen) : null, count: inMonth.length, longest, start };
+  return { days, today: p.d - 1, availability: seen ? Math.max(0, 1 - down / seen) : null, count: inMonth.length, longest, start, known: seen, unknown: outWithin(unknown, start, now) };
 };
 
 /** The last twelve months, this one last: the time down in each and whether the state of the link is known at some
