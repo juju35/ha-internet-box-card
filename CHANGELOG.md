@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.12.4 - 2026-12-30
 
 ### Fixes
 - **Internet outages** (`show_outages`): the time the link entity was `unknown` or `unavailable` no longer counts as time online. The availability of the month and of the twelve months is worked out over the time its state is known, with a line that says how much is known and how much is not (*99.74 % over 18 d 5 h known · 1 d 7 h without data*) when at least 1 % of the month is missing, and *Undetermined* when it never was; a day without any known state is drawn as without data (#163).
