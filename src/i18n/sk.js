@@ -115,6 +115,8 @@ export default {
   no_outage: "Tento mesiac žiadny výpadok",
   no_history: "Zatiaľ bez histórie",
   show_outages: "Zobraziť históriu výpadkov",
+  show_outage_coverage: "Vždy zobraziť známy čas a čas bez údajov",
+  show_outage_coverage_helper: "Pod výpadkami mesiaca, aj keď je bez údajov menej ako 1 % mesiaca",
   outage_entity: "Entita pripojenia pre výpadky (voliteľné)",
   outage_entity_helper: "Jej história ukazuje, kedy internet nešiel: binárny senzor WAN alebo pripojenia, sledovanie routera… Prázdne: nájde sa sama",
 };

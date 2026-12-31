@@ -113,6 +113,8 @@ export default {
   no_outage: "Kein Ausfall in diesem Monat",
   no_history: "Noch kein Verlauf",
   show_outages: "Ausfallverlauf anzeigen",
+  show_outage_coverage: "Bekannte Zeit und Zeit ohne Daten immer anzeigen",
+  show_outage_coverage_helper: "Unter den Ausfällen des Monats, auch wenn weniger als 1 % des Monats ohne Daten ist",
   outage_entity: "Verbindungsentität für die Ausfälle (optional)",
   outage_entity_helper: "Ihr Verlauf zeigt, wann das Internet ausgefallen war: WAN- oder Konnektivitäts-Binärsensor, Router-Tracker… Leer: automatisch gefunden",
 };

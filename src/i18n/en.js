@@ -114,6 +114,8 @@ export default {
   no_outage: "No outage this month",
   no_history: "No history yet",
   show_outages: "Show the outages history",
+  show_outage_coverage: "Always show the time known and without data",
+  show_outage_coverage_helper: "Under the month's outages, even when less than 1 % of the month is without data",
   outage_entity: "Connection entity for the outages (optional)",
   outage_entity_helper: "Its history tells when the internet was down: a WAN or connectivity binary sensor, the router tracker… Found by itself when empty",
 };

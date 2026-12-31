@@ -113,6 +113,8 @@ export default {
   no_outage: "Nincs kiesés ebben a hónapban",
   no_history: "Még nincs előzmény",
   show_outages: "Kiesési előzmények megjelenítése",
+  show_outage_coverage: "Az ismert és az adat nélküli idő mindig látszik",
+  show_outage_coverage_helper: "A havi kiesések alatt, akkor is, ha a hónap kevesebb mint 1 %-a adat nélküli",
   outage_entity: "Kapcsolati entitás a kiesésekhez (nem kötelező)",
   outage_entity_helper: "Előzménye mutatja, mikor nem volt internet: WAN- vagy kapcsolati bináris érzékelő, router-követő… Üresen: magától megtalálja",
 };

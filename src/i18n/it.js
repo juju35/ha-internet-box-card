@@ -114,6 +114,8 @@ export default {
   no_outage: "Nessuna interruzione questo mese",
   no_history: "Ancora nessuno storico",
   show_outages: "Mostra lo storico delle interruzioni",
+  show_outage_coverage: "Mostra sempre il tempo noto e senza dati",
+  show_outage_coverage_helper: "Sotto le interruzioni del mese, anche quando meno dell'1 % del mese è senza dati",
   outage_entity: "Entità di connessione per le interruzioni (facoltativa)",
   outage_entity_helper: "Il suo storico dice quando internet era giù: sensore binario WAN o di connettività, tracker del router… Vuota: trovata da sola",
 };

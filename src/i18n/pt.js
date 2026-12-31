@@ -114,6 +114,8 @@ export default {
   no_outage: "Nenhuma falha este mês",
   no_history: "Ainda sem histórico",
   show_outages: "Mostrar o histórico de falhas",
+  show_outage_coverage: "Mostrar sempre o tempo conhecido e sem dados",
+  show_outage_coverage_helper: "Abaixo das falhas do mês, mesmo quando menos de 1 % do mês está sem dados",
   outage_entity: "Entidade de ligação para as falhas (opcional)",
   outage_entity_helper: "O seu histórico diz quando a internet esteve em baixo: sensor binário WAN ou de conectividade, rastreador do router… Vazia: encontrada sozinha",
 };

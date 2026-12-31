@@ -114,6 +114,8 @@ export default {
   no_outage: "Ningún corte este mes",
   no_history: "Aún sin historial",
   show_outages: "Mostrar el historial de cortes",
+  show_outage_coverage: "Mostrar siempre el tiempo conocido y sin datos",
+  show_outage_coverage_helper: "Bajo los cortes del mes, aunque menos del 1 % del mes esté sin datos",
   outage_entity: "Entidad de conexión para los cortes (opcional)",
   outage_entity_helper: "Su historial indica cuándo cayó internet: sensor binario WAN o de conectividad, rastreador del router… Vacío: se detecta solo",
 };

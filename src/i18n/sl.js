@@ -116,6 +116,8 @@ export default {
   no_outage: "Ta mesec ni izpada",
   no_history: "Še ni zgodovine",
   show_outages: "Prikaži zgodovino izpadov",
+  show_outage_coverage: "Vedno prikaži znani čas in čas brez podatkov",
+  show_outage_coverage_helper: "Pod izpadi meseca, tudi ko je brez podatkov manj kot 1 % meseca",
   outage_entity: "Entiteta povezave za izpade (neobvezno)",
   outage_entity_helper: "Njena zgodovina pove, kdaj interneta ni bilo: binarni senzor WAN ali povezljivosti, sledilnik usmerjevalnika… Prazno: najde se sama",
 };

@@ -114,6 +114,8 @@ export default {
   no_outage: "Nicio întrerupere luna aceasta",
   no_history: "Încă fără istoric",
   show_outages: "Afișează istoricul întreruperilor",
+  show_outage_coverage: "Afișează mereu timpul cunoscut și fără date",
+  show_outage_coverage_helper: "Sub întreruperile lunii, chiar și când mai puțin de 1 % din lună este fără date",
   outage_entity: "Entitate de conexiune pentru întreruperi (opțional)",
   outage_entity_helper: "Istoricul ei arată când internetul a căzut: senzor binar WAN sau de conectivitate, tracker-ul routerului… Gol: găsită singură",
 };

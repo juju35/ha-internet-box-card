@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Features
+- **`show_outage_coverage`**: always shows, under the outages of the month, the time the state of the link was known and the time without data, even under 1 % of the month. Off by default; also in the visual editor (#169).
+
 ### Performance
 - The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster. Nothing else changes.
 

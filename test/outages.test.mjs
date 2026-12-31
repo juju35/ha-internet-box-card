@@ -227,9 +227,9 @@ test("card: off by default, no history asked; with show_outages, the section, th
 });
 
 test("card: the time known and unknown is told, not for a restart; never known, undetermined", async () => {
-  const shown = async (rows) => {
+  const shown = async (rows, config = {}) => {
     const el = new InternetBoxCard();
-    el._config = { box: "router", show_outages: true, show_history: false };
+    el._config = { box: "router", show_outages: true, show_history: false, ...config };
     el._hass = hassWith([], rows);
     el._update = () => {
       el.html = el._render();
@@ -244,7 +244,13 @@ test("card: the time known and unknown is told, not for a restart; never known, 
   const part = await shown([row(at(20), "home"), row(at(15), "unavailable"), row(at(5), "home")]);
   assert.match(part, /<div class="known">100\.00 % over \d+ min known · \d+ min without data<\/div>/);
   assert.doesNotMatch(await shown([row(at(400), "home"), row(at(5), "unavailable"), row(at(4), "home")]), /class="known"/);
+  // Always told with `show_outage_coverage` (#169), a history without a gap included
+  const always = { show_outage_coverage: true };
+  assert.match(await shown([row(at(400), "home"), row(at(5), "unavailable"), row(at(4), "home")], always), /<div class="known">100\.00 % over [^<]* known · 1 min without data<\/div>/);
+  assert.match(await shown([row(at(400), "home")], always), / known · 0 min without data<\/div>/);
+  assert.doesNotMatch(await shown([], always), /class="known"/);
   const never = await shown([row(at(20), "unavailable")]);
+  assert.match(await shown([row(at(20), "unavailable")], always), /<div class="known">Availability undetermined/);
   assert.match(never, /Undetermined/);
   assert.match(never, /<div class="known">Availability undetermined/);
   assert.doesNotMatch(never, /No outage this month/);

@@ -287,11 +287,11 @@ export class InternetBoxCard extends InternetBoxBase {
       longest ? fmt({ day: "numeric", month: "short" }, longest.start) : "",
       longest ? sev(longest.end - longest.start) : ""
     )}</div>`;
-    // The time without a state, once it counts (a restart of Home Assistant does not).
+    // The time without a state, once it counts (a restart of Home Assistant does not), or always when asked for.
     const gap = never
       ? this._t("outage_never_known")
-      : m.unknown >= OUT_GAP * (m.known + m.unknown)
-        ? this._t("outage_known").replace("{1}", pct(m.availability)).replace("{2}", min(m.known)).replace("{3}", min(m.unknown))
+      : m.known && (this._config.show_outage_coverage === true || m.unknown >= OUT_GAP * (m.known + m.unknown))
+        ? this._t("outage_known").replace("{1}", pct(m.availability)).replace("{2}", min(m.known)).replace("{3}", m.unknown ? min(m.unknown) : fmtUptime(0, this._hass, this._config))
         : "";
     const known = gap ? `<div class="known">${esc(gap)}</div>` : "";
     const cal = `<div class="out-sub">${esc(monthName)}</div><div class="cal" role="img" aria-label="${esc(`${this._t("outages")} · ${monthName}`)}">${m.days
