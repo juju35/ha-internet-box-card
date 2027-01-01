@@ -189,7 +189,7 @@ export class InternetBoxEditorBase extends HTMLElement {
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config }, bubbles: true, composed: true }));
       }
     }
-    const data = { rate_unit: "bytes", model: "", illustration_theme: "auto", ...THRESHOLDS, ...this._config };
+    const data = { rate_unit: "bytes", model: "", illustration_theme: "auto", outage_period: "month", ...THRESHOLDS, ...this._config };
     for (const name of ["show_title", "show_subtitle", "show_image", "show_logo", "illustration", "animations", ...this.constructor.toggles]) if (data[name] === undefined) data[name] = !OFF_TOGGLES.has(name);
     this._form.hass = this._hass;
     // A new data object re-renders the whole form: handed over only when the config changed, not on every state change.
