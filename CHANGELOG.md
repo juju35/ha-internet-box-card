@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Outages of the last 30 days**: with `outage_period: 30_days`, the outages section and the month strip of the banner show today and the 29 days before it instead of the calendar month, so that recent outages stay on screen on the first of the month; the total time down is told beside their number. The calendar month stays the default (#169).
+
 ## 3.15.1 - 2027-01-01
 
 ### Fixes
