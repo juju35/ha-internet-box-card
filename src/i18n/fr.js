@@ -114,6 +114,8 @@ export default {
   no_outage: "Aucune coupure ce mois-ci",
   no_history: "Pas encore d'historique",
   show_outages: "Afficher l'historique des coupures",
+  show_outage_coverage: "Toujours afficher la durée connue et sans donnée",
+  show_outage_coverage_helper: "Sous les coupures du mois, même quand moins de 1 % du mois est sans donnée",
   outage_entity: "Entité de connexion pour les coupures (facultatif)",
   outage_entity_helper: "Son historique dit quand internet était coupé : capteur binaire WAN ou de connectivité, tracker du routeur… Trouvée seule si vide",
 };

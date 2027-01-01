@@ -113,6 +113,8 @@ export default {
   no_outage: "Geen storing deze maand",
   no_history: "Nog geen geschiedenis",
   show_outages: "Storingsgeschiedenis tonen",
+  show_outage_coverage: "Bekende tijd en tijd zonder gegevens altijd tonen",
+  show_outage_coverage_helper: "Onder de storingen van de maand, ook als minder dan 1 % van de maand zonder gegevens is",
   outage_entity: "Verbindingsentiteit voor de storingen (optioneel)",
   outage_entity_helper: "De geschiedenis ervan toont wanneer internet uitviel: WAN- of connectiviteitssensor, routertracker… Leeg: vanzelf gevonden",
 };

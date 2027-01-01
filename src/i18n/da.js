@@ -114,6 +114,8 @@ export default {
   no_outage: "Intet udfald denne måned",
   no_history: "Ingen historik endnu",
   show_outages: "Vis udfaldshistorikken",
+  show_outage_coverage: "Vis altid kendt tid og tid uden data",
+  show_outage_coverage_helper: "Under månedens udfald, også når under 1 % af måneden er uden data",
   outage_entity: "Forbindelsesentitet for udfald (valgfri)",
   outage_entity_helper: "Dens historik viser, hvornår internettet var nede: WAN- eller forbindelsessensor, routerens tracker… Tom: findes automatisk",
 };

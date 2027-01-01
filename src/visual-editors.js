@@ -6,6 +6,9 @@ import { THRESHOLDS, normalizeConfig, t } from "./helpers.js";
 import { EDITOR_ENTITIES, SPEEDTEST_KEYS, cleanEntities, detectModel, discover, listBoxes } from "./entity-discovery.js";
 import { STRINGS } from "./i18n/strings.js";
 
+// Off unless asked for: the outages section, and its line on the time known.
+const OFF_TOGGLES = new Set(["show_outages", "show_outage_coverage"]);
+
 export class InternetBoxEditorBase extends HTMLElement {
   static get toggles() {
     return [];
@@ -160,9 +163,8 @@ export class InternetBoxEditorBase extends HTMLElement {
             v === "" ||
             v === undefined ||
             v === null ||
-            ((k.startsWith("show_") || k === "zoom" || k === "illustration") && k !== "show_outages" && v === true) ||
-            // The outages section is off unless asked for.
-            (k === "show_outages" && v === false) ||
+            ((k.startsWith("show_") || k === "zoom" || k === "illustration") && !OFF_TOGGLES.has(k) && v === true) ||
+            (OFF_TOGGLES.has(k) && v === false) ||
             (k === "illustration_theme" && v === "auto") ||
             (k === "rate_unit" && v === "bytes") ||
             THRESHOLDS[k] === v
@@ -183,7 +185,7 @@ export class InternetBoxEditorBase extends HTMLElement {
       }
     }
     const data = { rate_unit: "bytes", model: "", illustration_theme: "auto", ...THRESHOLDS, ...this._config };
-    for (const name of ["show_title", "show_subtitle", "show_image", "show_logo", "illustration", ...this.constructor.toggles]) if (data[name] === undefined) data[name] = name !== "show_outages";
+    for (const name of ["show_title", "show_subtitle", "show_image", "show_logo", "illustration", ...this.constructor.toggles]) if (data[name] === undefined) data[name] = !OFF_TOGGLES.has(name);
     this._form.hass = this._hass;
     // A new data object re-renders the whole form: handed over only when the config changed, not on every state change.
     if (this._dataFor !== this._config) {
@@ -208,13 +210,13 @@ export class InternetBoxEditorBase extends HTMLElement {
 
 export class InternetBoxCardEditor extends InternetBoxEditorBase {
   static get toggles() {
-    return ["show_network", "show_history", "show_speedtest", "show_outages", "show_system", "show_storage", "show_services"];
+    return ["show_network", "show_history", "show_speedtest", "show_outages", "show_outage_coverage", "show_system", "show_storage", "show_services"];
   }
 }
 
 export class InternetBoxMiniCardEditor extends InternetBoxEditorBase {
   static get toggles() {
     // The detail view is the full card: its sections' options too (README: "both").
-    return ["show_network", "show_history", "show_speedtest", "show_outages", "show_system", "show_storage", "show_services", "zoom"];
+    return ["show_network", "show_history", "show_speedtest", "show_outages", "show_outage_coverage", "show_system", "show_storage", "show_services", "zoom"];
   }
 }

@@ -114,6 +114,8 @@ export default {
   no_outage: "Šomēnes pārtraukumu nav",
   no_history: "Vēstures vēl nav",
   show_outages: "Rādīt pārtraukumu vēsturi",
+  show_outage_coverage: "Vienmēr rādīt zināmo laiku un laiku bez datiem",
+  show_outage_coverage_helper: "Zem mēneša pārtraukumiem, arī ja bez datiem ir mazāk nekā 1 % mēneša",
   outage_entity: "Savienojuma entītija pārtraukumiem (neobligāti)",
   outage_entity_helper: "Tās vēsture rāda, kad internets nedarbojās: WAN vai savienojamības binārais sensors, maršrutētāja izsekotājs… Tukšs: atrod pats",
 };

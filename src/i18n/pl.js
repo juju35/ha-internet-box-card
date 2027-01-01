@@ -116,6 +116,8 @@ export default {
   no_outage: "Brak awarii w tym miesiącu",
   no_history: "Brak historii",
   show_outages: "Pokaż historię awarii",
+  show_outage_coverage: "Zawsze pokazuj czas znany i bez danych",
+  show_outage_coverage_helper: "Pod awariami miesiąca, nawet gdy bez danych jest mniej niż 1 % miesiąca",
   outage_entity: "Encja połączenia dla awarii (opcjonalnie)",
   outage_entity_helper: "Jej historia mówi, kiedy nie było internetu: czujnik binarny WAN lub łączności, tracker routera… Pusta: znajdowana sama",
 };

@@ -115,6 +115,8 @@ export default {
   no_outage: "Nema prekida ovog meseca",
   no_history: "Još nema istorije",
   show_outages: "Prikaži istoriju prekida",
+  show_outage_coverage: "Uvek prikaži poznato vreme i vreme bez podataka",
+  show_outage_coverage_helper: "Ispod prekida u mesecu, i kada je manje od 1 % meseca bez podataka",
   outage_entity: "Entitet veze za prekide (opciono)",
   outage_entity_helper: "Njegova istorija pokazuje kada internet nije radio: binarni senzor WAN-a ili povezivosti, praćenje rutera… Prazno: pronalazi se sam",
 };

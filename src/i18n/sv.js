@@ -114,6 +114,8 @@ export default {
   no_outage: "Inga avbrott denna månad",
   no_history: "Ingen historik ännu",
   show_outages: "Visa avbrottshistoriken",
+  show_outage_coverage: "Visa alltid känd tid och tid utan data",
+  show_outage_coverage_helper: "Under månadens avbrott, även när mindre än 1 % av månaden saknar data",
   outage_entity: "Anslutningsentitet för avbrott (valfri)",
   outage_entity_helper: "Dess historik visar när internet låg nere: WAN- eller anslutningssensor, routerns spårare… Tom: hittas automatiskt",
 };
