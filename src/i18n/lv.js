@@ -57,6 +57,7 @@ export default {
   admin: "Atvērt maršrutētāja administrēšanas saskarni",
   admin_url: "Maršrutētāja administrēšanas adrese (neobligāta, tiek atvērta, noklikšķinot uz attēla)",
   show_logo: "Rādīt operatora logotipu",
+  animations: "Animācijas",
   illustration: "Ilustrēta galvene (interneta aina)",
   illustration_theme: "Ilustrācijas tēma",
   theme_auto: "Automātiski (seko tēmai)",

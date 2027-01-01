@@ -57,6 +57,7 @@ export default {
   admin: "Deschide interfața de administrare a routerului",
   admin_url: "Adresa de administrare a routerului (opțional, se deschide la clic pe imagine)",
   show_logo: "Afișează sigla operatorului",
+  animations: "Animații",
   illustration: "Antet ilustrat (scenă internet)",
   illustration_theme: "Tema ilustrației",
   theme_auto: "Automat (urmează tema)",

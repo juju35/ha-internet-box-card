@@ -58,6 +58,7 @@ export default {
   admin: "Otvori administratorski interfejs rutera",
   admin_url: "Administratorska adresa rutera (opciono, otvara se klikom na sliku)",
   show_logo: "Prikaži logo operatera",
+  animations: "Animacije",
   illustration: "Ilustrovano zaglavlje (internet scena)",
   illustration_theme: "Tema ilustracije",
   theme_auto: "Automatski (prati temu)",

@@ -57,6 +57,7 @@ export default {
   admin: "Öppna routerns administrationsgränssnitt",
   admin_url: "Routerns administrationsadress (valfri, öppnas vid klick på bilden)",
   show_logo: "Visa operatörens logotyp",
+  animations: "Animationer",
   illustration: "Illustrerad rubrik (internetscen)",
   illustration_theme: "Illustrationens tema",
   theme_auto: "Automatiskt (följer temat)",

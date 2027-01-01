@@ -56,6 +56,7 @@ export default {
   admin: "Beheerinterface van de modem openen",
   admin_url: "Beheeradres van de modem (optioneel, geopend bij klikken op de afbeelding)",
   show_logo: "Logo van de provider tonen",
+  animations: "Animaties",
   illustration: "Geïllustreerde koptekst (internetscène)",
   illustration_theme: "Thema van de illustratie",
   theme_auto: "Automatisch (volgt het thema)",

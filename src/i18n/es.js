@@ -57,6 +57,7 @@ export default {
   admin: "Abrir la interfaz de administración del router",
   admin_url: "Dirección de administración del router (opcional, se abre al hacer clic en la imagen)",
   show_logo: "Mostrar el logotipo del operador",
+  animations: "Animaciones",
   illustration: "Encabezado ilustrado (escena de internet)",
   illustration_theme: "Tema de la ilustración",
   theme_auto: "Automático (sigue el tema)",

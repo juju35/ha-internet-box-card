@@ -58,6 +58,7 @@ export default {
   admin: "Otvoriť administračné rozhranie routera",
   admin_url: "Administračná adresa routera (voliteľná, otvorí sa po kliknutí na obrázok)",
   show_logo: "Zobraziť logo operátora",
+  animations: "Animácie",
   illustration: "Ilustrovaná hlavička (internetová scéna)",
   illustration_theme: "Téma ilustrácie",
   theme_auto: "Automaticky (podľa témy)",

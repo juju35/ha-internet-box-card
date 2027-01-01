@@ -60,6 +60,7 @@ export class InternetBoxEditorBase extends HTMLElement {
           { name: "show_image", selector: { boolean: {} } },
           { name: "show_logo", selector: { boolean: {} } },
           { name: "illustration", selector: { boolean: {} } },
+          { name: "animations", selector: { boolean: {} } },
           ...this.constructor.toggles.map((name) => ({ name, selector: { boolean: {} } })),
         ],
       },
@@ -163,7 +164,7 @@ export class InternetBoxEditorBase extends HTMLElement {
             v === "" ||
             v === undefined ||
             v === null ||
-            ((k.startsWith("show_") || k === "zoom" || k === "illustration") && !OFF_TOGGLES.has(k) && v === true) ||
+            ((k.startsWith("show_") || k === "zoom" || k === "illustration" || k === "animations") && !OFF_TOGGLES.has(k) && v === true) ||
             (OFF_TOGGLES.has(k) && v === false) ||
             (k === "illustration_theme" && v === "auto") ||
             (k === "rate_unit" && v === "bytes") ||
@@ -185,7 +186,7 @@ export class InternetBoxEditorBase extends HTMLElement {
       }
     }
     const data = { rate_unit: "bytes", model: "", illustration_theme: "auto", ...THRESHOLDS, ...this._config };
-    for (const name of ["show_title", "show_subtitle", "show_image", "show_logo", "illustration", ...this.constructor.toggles]) if (data[name] === undefined) data[name] = !OFF_TOGGLES.has(name);
+    for (const name of ["show_title", "show_subtitle", "show_image", "show_logo", "illustration", "animations", ...this.constructor.toggles]) if (data[name] === undefined) data[name] = !OFF_TOGGLES.has(name);
     this._form.hass = this._hass;
     // A new data object re-renders the whole form: handed over only when the config changed, not on every state change.
     if (this._dataFor !== this._config) {
