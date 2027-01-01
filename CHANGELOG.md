@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.15.1 - 2027-01-01
 
 ### Fixes
 - **Livebox on fibre**: the traffic is the one of the fibre line when the integration also keeps the sensors of the unused xDSL line, at 0 kb/s. XGS-PON lines (Livebox 7) are recognised (juju35/ha-network-panel#53).
