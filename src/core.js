@@ -742,7 +742,7 @@ export const OPERATORS = {
     // or just fiber_rate_rx on the boxes that name the interface "fiber", juju35/ha-internet-box-card#114).
     // `alt` holds patterns on the translation key, used when the canonical key is missing (never Wi-Fi or Ethernet
     // interfaces, nor the DS-Lite tunnel).
-    alt: { rate_down: /^(wan_(gpon|sfp)|fiber)_rate_rx$/i, rate_up: /^(wan_(gpon|sfp)|fiber)_rate_tx$/i },
+    alt: { rate_down: /^((wan_)?xgs_?pon|wan_(gpon|sfp)|fiber)_rate_rx$/i, rate_up: /^((wan_)?xgs_?pon|wan_(gpon|sfp)|fiber)_rate_tx$/i },
     // The box exposes fibre sensors (fiber_rx / fiber_tx byte counters, fiber_power_rx / fiber_power_tx): their mere
     // presence means the line is fibre, used when the WAN status has no (or an unrecognised) link_type attribute
     // (juju35/ha-internet-box-card#114).
@@ -754,7 +754,7 @@ export const OPERATORS = {
     // `optical_ont` is the WAN interface of the boxes behind an external ONT (Livebox 3 / 4: "Optical ONT").
     altIface: {
       keys: { rate_down: "interface_rate_rx", rate_up: "interface_rate_tx" },
-      re: /(^|_)(wan_(gpon|sfp)|veip0|optical_ont|fiber)(_rate_[rt]x)?(_\d+)?$/i,
+      re: /(^|_)((wan_)?xgs_?pon|wan_(gpon|sfp)|veip0|optical_ont|fiber)(_rate_[rt]x)?(_\d+)?$/i,
     },
     // A box without a rate sensor the card knows (a Livebox 4 on fibre, juju35/ha-internet-box-card#114: no xDSL rate on
     // a GPON line, and its WAN interface is not WAN_GPON / WAN_SFP / veip0) is still found by its WAN status binary

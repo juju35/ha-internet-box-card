@@ -320,6 +320,7 @@ export const discover = (hass, boxId) => {
       box.id = router;
       box.device = dev;
       box.operator = op;
+      const fibre = {};
       for (const e of entries) {
         const id = e.entity_id;
         const domain = id.split(".")[0];
@@ -354,12 +355,11 @@ export const discover = (hass, boxId) => {
           continue;
         }
         // Each data slot is matched by the operator's translation key, or by an entity-id pattern for a legacy one.
-        // The canonical rate key wins over an alternate one (the alternate only fills an empty slot), and the
-        // missed-calls sensor over the total of calls.
+        // The missed-calls sensor wins over the total of calls.
         if ((keys.rate_down && k === keys.rate_down) || (legacy?.rate_down?.test(id))) box.scalars.rate_down = id;
         else if ((keys.rate_up && k === keys.rate_up) || (legacy?.rate_up?.test(id))) box.scalars.rate_up = id;
-        else if (isAltRate(op, e, "rate_down")) box.scalars.rate_down ??= id;
-        else if (isAltRate(op, e, "rate_up")) box.scalars.rate_up ??= id;
+        else if (isAltRate(op, e, "rate_down")) fibre.rate_down ??= id;
+        else if (isAltRate(op, e, "rate_up")) fibre.rate_up ??= id;
         else if (own && op.guess && guessRate(hass, e) === "down") box.scalars.rate_down ??= id;
         else if (own && op.guess && guessRate(hass, e) === "up") box.scalars.rate_up ??= id;
         else if (keys.sync_down && k === keys.sync_down) box.scalars.sync_down = id;
@@ -398,6 +398,10 @@ export const discover = (hass, boxId) => {
         // status gives no usable link_type (juju35/ha-internet-box-card#114).
         else if (own && op.fiberKey && k && op.fiberKey.test(k)) box.lineType ??= "fibre";
       }
+      // The rates of the fibre WAN interface win over the xDSL ones, which a box on fibre may keep at zero (Livebox 7 on
+      // XGS-PON, juju35/ha-network-panel#53) — unless its WAN status says the line is a copper one.
+      if (!/dsl/i.test(hass.states[box.scalars.wan]?.attributes?.link_type || "")) Object.assign(box.scalars, fibre);
+      else for (const slot of Object.keys(fibre)) box.scalars[slot] ??= fibre[slot];
       // The DSL line sync rates of a box that has them tell its kind of line (FRITZ!Box on DSL).
       if (op.syncLine && box.scalars.sync_down) box.lineType ??= op.syncLine;
     }

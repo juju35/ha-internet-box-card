@@ -245,13 +245,13 @@ test("Livebox on fibre: discovered and rated from the WAN GPON interface statist
   // The same device id given by hand is accepted too.
   assert.equal(discover(hass, "lb").id, "lb");
 
-  // The canonical keys win when both exist (xDSL line with interface statistics too), whatever the entity order.
+  // The xDSL keys win on an xDSL line with interface statistics too, whatever the entity order.
   const both = {
     ...ents,
     "sensor.a_down": ent("sensor.a_down", "down_rate"),
     "sensor.z_up": ent("sensor.z_up", "up_rate"),
   };
-  const bothStates = { ...states, "sensor.a_down": st("1"), "sensor.z_up": st("1") };
+  const bothStates = { ...states, "sensor.a_down": st("1"), "sensor.z_up": st("1"), "binary_sensor.livebox_fibre_wan_status": st("on", { link_type: "vdsl" }) };
   const b = discover({ states: bothStates, entities: both, devices: devs }, "lb");
   assert.equal(b.scalars.rate_down, "sensor.a_down");
   assert.equal(b.scalars.rate_up, "sensor.z_up");
@@ -294,6 +294,17 @@ test("Livebox 3.0.0 on fibre: the WAN interface rate under the shared interface_
   assert.equal(en.scalars.rate_down, "sensor.livebox_wan_gpon_rate_rx");
   const veip = discover(mk([["sensor.livebox_veip0_rate_rx", "interface_rate_rx"], ["sensor.livebox_veip0_rate_tx", "interface_rate_tx"]]), "lb");
   assert.equal(veip.scalars.rate_up, "sensor.livebox_veip0_rate_tx");
+  // A Livebox 7 on XGS-PON keeps the sensors of its unused xDSL line: the fibre ones win, whatever their order, unless
+  // the WAN status says the line is a copper one (juju35/ha-network-panel#53).
+  const both = [["sensor.livebox_wan_xgspon_rate_rx", "interface_rate_rx"], ["sensor.livebox_wan_xgspon_rate_tx", "interface_rate_tx"], ["sensor.l_down", "down_rate"], ["sensor.l_up", "up_rate"], ["binary_sensor.l_wan", "connectivity"]];
+  for (const ids of [both, [...both].reverse()]) {
+    const xgs = mk(ids);
+    assert.equal(discover(xgs, "lb").scalars.rate_down, "sensor.livebox_wan_xgspon_rate_rx");
+    assert.equal(discover(xgs, "lb").scalars.rate_up, "sensor.livebox_wan_xgspon_rate_tx");
+    const dsl = mk(ids);
+    dsl.states["binary_sensor.l_wan"].attributes.link_type = "vdsl";
+    assert.equal(discover(dsl, "lb").scalars.rate_down, "sensor.l_down");
+  }
   // Without a WAN interface, no box.
   assert.equal(listBoxes(mk([["sensor.livebox_fibre_debit_recu_eth1", "interface_rate_rx"]])).length, 0);
   // The Sagemcom Livebox Fibre is drawn as a Livebox 5.
