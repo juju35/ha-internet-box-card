@@ -56,6 +56,7 @@ export default {
   admin: "Verwaltungsoberfläche der Box öffnen",
   admin_url: "Verwaltungsadresse der Box (optional, wird beim Klick auf das Bild geöffnet)",
   show_logo: "Logo des Anbieters anzeigen",
+  animations: "Animationen",
   illustration: "Illustrierte Kopfzeile (Internet-Szene)",
   illustration_theme: "Thema der Illustration",
   theme_auto: "Automatisch (folgt dem Design)",

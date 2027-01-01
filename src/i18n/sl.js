@@ -59,6 +59,7 @@ export default {
   admin: "Odpri skrbniški vmesnik usmerjevalnika",
   admin_url: "Skrbniški naslov usmerjevalnika (neobvezno, odpre se ob kliku na sliko)",
   show_logo: "Prikaži logotip operaterja",
+  animations: "Animacije",
   illustration: "Ilustrirana glava (internetni prizor)",
   illustration_theme: "Tema ilustracije",
   theme_auto: "Samodejno (sledi temi)",

@@ -57,6 +57,7 @@ export default {
   admin: "Apri l'interfaccia di amministrazione del modem",
   admin_url: "Indirizzo di amministrazione del modem (facoltativo, aperto al clic sull'immagine)",
   show_logo: "Mostra il logo dell'operatore",
+  animations: "Animazioni",
   illustration: "Intestazione illustrata (scena internet)",
   illustration_theme: "Tema dell'illustrazione",
   theme_auto: "Automatico (segue il tema)",

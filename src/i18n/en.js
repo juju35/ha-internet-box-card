@@ -57,6 +57,7 @@ export default {
   admin: "Open the box admin interface",
   admin_url: "Box admin address (optional, opened when clicking the picture)",
   show_logo: "Show the operator logo",
+  animations: "Animations",
   illustration: "Illustrated header (internet scene)",
   illustration_theme: "Illustration theme",
   theme_auto: "Automatic (follows the theme)",

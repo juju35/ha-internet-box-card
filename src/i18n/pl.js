@@ -59,6 +59,7 @@ export default {
   admin: "Otwórz interfejs administracyjny routera",
   admin_url: "Adres panelu administracyjnego routera (opcjonalny, otwierany po kliknięciu obrazu)",
   show_logo: "Pokaż logo operatora",
+  animations: "Animacje",
   illustration: "Ilustrowany nagłówek (scena internetu)",
   illustration_theme: "Motyw ilustracji",
   theme_auto: "Automatycznie (według motywu)",

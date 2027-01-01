@@ -57,6 +57,7 @@ export default {
   admin: "Ouvrir l'interface d'administration de la box",
   admin_url: "Adresse d'administration de la box (facultatif, ouverte au clic sur l'illustration)",
   show_logo: "Afficher le logo de l'opérateur",
+  animations: "Animations",
   illustration: "En-tête illustré (scène internet)",
   illustration_theme: "Thème de l'illustration",
   theme_auto: "Automatique (suit le thème)",

@@ -56,6 +56,7 @@ export default {
   admin: "A router felügyeleti felületének megnyitása",
   admin_url: "A router felügyeleti címe (nem kötelező, a képre kattintva nyílik meg)",
   show_logo: "A szolgáltató logójának megjelenítése",
+  animations: "Animációk",
   illustration: "Illusztrált fejléc (internetes jelenet)",
   illustration_theme: "Az illusztráció témája",
   theme_auto: "Automatikus (a témát követi)",
