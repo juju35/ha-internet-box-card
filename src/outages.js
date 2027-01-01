@@ -133,13 +133,16 @@ const outKnown = (from, unknown, a, b) => {
 
 /** The month of `now` day by day: each day's time down and its level (none, tiny, short, long, future, nodata), the
  *  month's availability (over the time the state of the link is known), its outages, the longest one, and today's
- *  index, and the time known and unknown since the history starts. A day without any known state has no data. */
-export const outMonth = (spans, from, now, tz, unknown = []) => {
+ *  index, and the time known and unknown since the history starts. A day without any known state has no data.
+ *  `last`: that many days up to today in place of the month. */
+export const outMonth = (spans, from, now, tz, unknown = [], last = 0) => {
   const p = outParts(now, tz);
+  const first = last ? p.d - last + 1 : 1;
   const days = [];
-  for (let d = 1; ; d++) {
+  for (let d = first; !last || d <= p.d; d++) {
     const start = outWall(p.y, p.mo, d, tz);
-    if (outParts(start, tz).mo !== p.mo) break;
+    const own = outParts(start, tz);
+    if (!last && own.mo !== p.mo) break;
     const end = outWall(p.y, p.mo, d + 1, tz);
     const down = outWithin(spans, start, Math.min(end, now));
     let level = "none";
@@ -150,15 +153,15 @@ export const outMonth = (spans, from, now, tz, unknown = []) => {
       const top = Math.max(...spans.filter((s) => s.start < end && s.end > start).map((s) => s.end - s.start));
       level = top >= OUT_SHORT ? "long" : top >= OUT_TINY ? "short" : "tiny";
     }
-    days.push({ d, start, down, level });
+    days.push({ d: own.d, start, down, level });
   }
   const start = days[0].start;
-  const end = outWall(p.y, p.mo + 1, 1, tz);
+  const end = last ? outWall(p.y, p.mo, p.d + 1, tz) : outWall(p.y, p.mo + 1, 1, tz);
   const seen = outKnown(from, unknown, start, now);
   const down = outDownKnown(spans, unknown, start, now);
   const inMonth = spans.filter((s) => s.end > start && s.start < end);
   const longest = inMonth.reduce((a, s) => (!a || s.end - s.start > a.end - a.start ? s : a), null);
-  return { days, today: p.d - 1, availability: seen ? Math.max(0, 1 - down / seen) : null, count: inMonth.length, longest, start, known: seen, unknown: outWithin(unknown, start, now) };
+  return { days, today: last ? last - 1 : p.d - 1, down: outWithin(spans, start, now), availability: seen ? Math.max(0, 1 - down / seen) : null, count: inMonth.length, longest, start, known: seen, unknown: outWithin(unknown, start, now) };
 };
 
 /** The last twelve months, this one last: the time down in each and whether the state of the link is known at some

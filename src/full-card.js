@@ -277,11 +277,13 @@ export class InternetBoxCard extends InternetBoxBase {
     const longest = m.longest;
     const tile = (k, v, sub, cls = "") =>
       `<div class="tile"><div class="k">${esc(k)}</div><div class="v ${cls}">${esc(v)}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ""}</div>`;
-    const monthName = fmt({ month: "long" }, m.start);
+    const rolling = this._config.outage_period === "30_days";
+    const date = (ms) => fmt({ day: "numeric", month: "short" }, ms);
+    const monthName = rolling ? `${date(m.start)} – ${date(m.days[m.today].start)}` : fmt({ month: "long" }, m.start);
     const avail = m.availability === null ? "" : m.availability >= 0.99 ? "ok" : m.availability >= 0.95 ? "warn" : "crit";
     // The state of the link never known this month: nothing can be said of its outages.
     const never = !m.known && m.unknown > 0;
-    const tiles = `<div class="out-tiles">${tile(this._t("availability"), never ? this._t("outage_undetermined") : pct(m.availability), monthName, avail)}${tile(this._t("outages"), never ? "—" : String(m.count))}${tile(
+    const tiles = `<div class="out-tiles">${tile(this._t("availability"), never ? this._t("outage_undetermined") : pct(m.availability), monthName, avail)}${tile(this._t("outages"), never ? "—" : String(m.count), rolling && m.down ? this._t("outage_total").replace("{1}", min(m.down)) : "")}${tile(
       this._t("longest"),
       longest ? dur(longest) : "—",
       longest ? fmt({ day: "numeric", month: "short" }, longest.start) : "",
@@ -289,7 +291,7 @@ export class InternetBoxCard extends InternetBoxBase {
     )}</div>`;
     // The time without a state, once it counts (a restart of Home Assistant does not), or always when asked for.
     const gap = never
-      ? this._t("outage_never_known")
+      ? this._t(rolling ? "outage_never_known_30" : "outage_never_known")
       : m.known && (this._config.show_outage_coverage === true || m.unknown >= OUT_GAP * (m.known + m.unknown))
         ? this._t("outage_known").replace("{1}", pct(m.availability)).replace("{2}", min(m.known)).replace("{3}", m.unknown ? min(m.unknown) : fmtUptime(0, this._hass, this._config))
         : "";
@@ -327,7 +329,7 @@ export class InternetBoxCard extends InternetBoxBase {
           .join("")}</div>`
       : never
         ? ""
-        : `<div class="muted" style="margin-top:8px">${esc(this._t("no_outage"))}</div>`;
+        : `<div class="muted" style="margin-top:8px">${esc(this._t(rolling ? "no_outage_30" : "no_outage"))}</div>`;
     const y = out.year;
     const peak = Math.max(1, ...y.months.map((x) => x.down));
     const bars = this._outOpen

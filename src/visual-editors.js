@@ -51,6 +51,9 @@ export class InternetBoxEditorBase extends HTMLElement {
       { name: "admin_url", selector: { text: { type: "url" } } },
       // The entity whose history gives the outages (show_outages), else the status pill's.
       ...(this.constructor.toggles.includes("show_outages") ? [{ name: "outage_entity", selector: { entity: { domain: ["binary_sensor", "device_tracker", "sensor"] } } }] : []),
+      ...(this.constructor.toggles.includes("show_outages")
+        ? [{ name: "outage_period", selector: { select: { mode: "dropdown", options: ["month", "30_days"].map((value) => ({ value, label: tr(`outage_period_${value}`) })) } } }]
+        : []),
       {
         type: "grid",
         name: "",
@@ -168,6 +171,7 @@ export class InternetBoxEditorBase extends HTMLElement {
             (OFF_TOGGLES.has(k) && v === false) ||
             (k === "illustration_theme" && v === "auto") ||
             (k === "rate_unit" && v === "bytes") ||
+            (k === "outage_period" && v === "month") ||
             THRESHOLDS[k] === v
           )
             delete config[k];
@@ -185,7 +189,7 @@ export class InternetBoxEditorBase extends HTMLElement {
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config }, bubbles: true, composed: true }));
       }
     }
-    const data = { rate_unit: "bytes", model: "", illustration_theme: "auto", ...THRESHOLDS, ...this._config };
+    const data = { rate_unit: "bytes", model: "", illustration_theme: "auto", outage_period: "month", ...THRESHOLDS, ...this._config };
     for (const name of ["show_title", "show_subtitle", "show_image", "show_logo", "illustration", "animations", ...this.constructor.toggles]) if (data[name] === undefined) data[name] = !OFF_TOGGLES.has(name);
     this._form.hass = this._hass;
     // A new data object re-renders the whole form: handed over only when the config changed, not on every state change.

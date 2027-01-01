@@ -74,6 +74,8 @@ const shots = [
   { file: "card-outages-dark", type: "internet-box-card", theme: "dark", width: 460, config: { show_outages: true } },
   { file: "card-outages-months", type: "internet-box-card", theme: "light", width: 460, config: { show_outages: true }, unfold: true },
   { file: "card-outages-months-dark", type: "internet-box-card", theme: "dark", width: 460, config: { show_outages: true }, unfold: true },
+  { file: "card-outages-30-days", type: "internet-box-card", theme: "light", width: 460, config: { show_outages: true, outage_period: "30_days", show_outage_coverage: true } },
+  { file: "card-outages-30-days-dark", type: "internet-box-card", theme: "dark", width: 460, config: { show_outages: true, outage_period: "30_days", show_outage_coverage: true } },
   // The banner during an outage (the router away for 12 min): only the header is captured.
   { file: "card-outage-now", type: "internet-box-card", theme: "light", width: 460, config: { show_outages: true }, down: true },
   { file: "card-outage-now-dark", type: "internet-box-card", theme: "dark", width: 460, config: { show_outages: true }, down: true },

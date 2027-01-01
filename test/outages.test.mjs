@@ -322,3 +322,43 @@ test("card: the refresh asks for what came since the last one, the whole history
   el._outWholeAt -= 25 * H;
   assert.equal(Date.parse((await refresh()).start_time), outFrom(start, "UTC"));
 });
+
+test("outage_period: 30_days counts today and the 29 days before it, over a month's end and a clock change (#169)", () => {
+  const tz = "Europe/Paris";
+  const now = Date.UTC(2026, 10, 3, 12); // 3 November, the clocks changed on 25 October
+  const cut = (mo, d, h, min) => ({ start: Date.UTC(2026, mo, d, h), end: Date.UTC(2026, mo, d, h, min), open: false });
+  const spans = [cut(9, 4, 12, 50), cut(9, 6, 8, 10), cut(9, 28, 8, 40)];
+  const m = outMonth(spans, Date.UTC(2026, 0, 1), now, tz, [{ start: Date.UTC(2026, 9, 20), end: Date.UTC(2026, 9, 20, 5) }], 30);
+  assert.equal(m.days.length, 30);
+  assert.deepEqual([m.days[0].d, m.days.at(-1).d, m.today], [5, 3, 29]);
+  assert.equal(m.start, Date.UTC(2026, 9, 4, 22));
+  assert.equal(m.count, 2, "the one of the 4th is out of the period");
+  assert.equal(m.down, 50 * 60e3);
+  assert.equal(m.unknown, 5 * 36e5);
+  assert.equal(m.known, now - m.start - 5 * 36e5);
+  assert.ok(!m.days.some((d) => d.level === "future"));
+  assert.equal(outMonth(spans, Date.UTC(2026, 0, 1), now, tz).count, 0, "the calendar month forgets them");
+});
+
+test("card: the last 30 days name their dates and the total time down (#169)", async () => {
+  const shown = async (config, rows) => {
+    const el = new InternetBoxCard();
+    el._config = { box: "router", show_outages: true, show_history: false, ...config };
+    el._hass = hassWith([], rows);
+    el._update = () => {
+      el.html = el._render();
+    };
+    el._update();
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    return el.html;
+  };
+  const at = (min) => Date.now() - min * 60e3;
+  const cut = [row(at(60 * 24 * 40), "home"), row(at(60 * 24 * 20), "not_home"), row(at(60 * 24 * 20 - 42), "home")];
+  const html = await shown({ outage_period: "30_days" }, cut);
+  assert.match(html, /<div class="out-sub">[A-Z][a-z]{2} \d+ – [A-Z][a-z]{2} \d+<\/div>/);
+  assert.match(html, /<div class="v ">1<\/div><div class="s">42 min in total<\/div>/);
+  assert.equal(html.match(/<div class="cal"[\s\S]*?<\/div>/)[0].match(/<span/g).length, 30);
+  assert.match(await shown({ outage_period: "30_days" }, [row(at(60 * 24 * 40), "home")]), /No outage in the last 30 days/);
+  assert.doesNotMatch(await shown({}, cut), /in total/);
+});
