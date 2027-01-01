@@ -304,6 +304,15 @@ test("Livebox 3.0.0 on fibre: the WAN interface rate under the shared interface_
     const dsl = mk(ids);
     dsl.states["binary_sensor.l_wan"].attributes.link_type = "vdsl";
     assert.equal(discover(dsl, "lb").scalars.rate_down, "sensor.l_down");
+    // The line told after a first look, the box being unavailable until then: mapped again, once
+    const late = mk(ids);
+    const unknown = discover(late, "lb");
+    assert.equal(unknown.scalars.rate_down, "sensor.livebox_wan_xgspon_rate_rx");
+    assert.equal(discover({ ...late }, "lb"), unknown);
+    const told = { ...late, states: { ...late.states, "binary_sensor.l_wan": dsl.states["binary_sensor.l_wan"] } };
+    const box = discover(told, "lb");
+    assert.equal(box.scalars.rate_down, "sensor.l_down");
+    assert.equal(discover({ ...told }, "lb"), box);
   }
   // Without a WAN interface, no box.
   assert.equal(listBoxes(mk([["sensor.livebox_fibre_debit_recu_eth1", "interface_rate_rx"]])).length, 0);

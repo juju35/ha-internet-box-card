@@ -287,6 +287,9 @@ export const cleanEntities = (entities) => {
 // The box a card shows: the one found, with the sensors of the `entities` option.
 export const boxFor = (hass, config) => withEntities(discover(hass, config?.box), config?.entities);
 
+// The WAN status of the box says that its line is a copper one (`link_type`: adsl, vdsl…).
+const onCopper = (hass, box) => /dsl/i.test(hass.states[box.scalars.wan]?.attributes?.link_type || "");
+
 export const discover = (hass, boxId) => {
   const found = registry(hass);
   const holder = hass.entities || hass.states;
@@ -298,7 +301,8 @@ export const discover = (hass, boxId) => {
   const key = boxId || "";
   const stamp = found.map((e) => e.entity_id).join(",") + "|" + legacyStateIds(hass).join(",");
   const hit = byBox.get(key);
-  if (hit && hit.devices === hass.devices && hit.stamp === stamp) return hit.box;
+  // The kind of line is a state, often read after the first drawing (the box still unavailable): another one, mapped again.
+  if (hit && hit.devices === hass.devices && hit.stamp === stamp && hit.copper === onCopper(hass, hit.box)) return hit.box;
 
   const box = emptyBox();
   const entries = [...found].sort((a, b) => a.entity_id.localeCompare(b.entity_id));
@@ -400,7 +404,7 @@ export const discover = (hass, boxId) => {
       }
       // The rates of the fibre WAN interface win over the xDSL ones, which a box on fibre may keep at zero (Livebox 7 on
       // XGS-PON, juju35/ha-network-panel#53) — unless its WAN status says the line is a copper one.
-      if (!/dsl/i.test(hass.states[box.scalars.wan]?.attributes?.link_type || "")) Object.assign(box.scalars, fibre);
+      if (!onCopper(hass, box)) Object.assign(box.scalars, fibre);
       else for (const slot of Object.keys(fibre)) box.scalars[slot] ??= fibre[slot];
       // The DSL line sync rates of a box that has them tell its kind of line (FRITZ!Box on DSL).
       if (op.syncLine && box.scalars.sync_down) box.lineType ??= op.syncLine;
@@ -425,7 +429,7 @@ export const discover = (hass, boxId) => {
       box.operator = OPERATORS.freebox;
     }
   }
-  byBox.set(key, { devices: hass.devices, stamp, box });
+  byBox.set(key, { devices: hass.devices, stamp, copper: onCopper(hass, box), box });
   return box;
 };
 
