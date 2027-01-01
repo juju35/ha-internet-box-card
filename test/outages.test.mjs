@@ -189,15 +189,25 @@ const hassWith = (calls, rows) => ({
 });
 
 test("card: off by default, no history asked; with show_outages, the section, the month on the ground strip", async () => {
+  // On the 20th: on the first days of a month, no day of it comes before the history
+  class At extends Date {
+    constructor(...args) {
+      super(...(args.length ? args : [NOW]));
+    }
+    static now() {
+      return NOW;
+    }
+  }
+  const { InternetBoxCard: Card } = load("internet-box-card.js", ["InternetBoxCard"], { Date: At });
   const calls = [];
-  const rows = [row(Date.now() - 400 * H, "home"), row(Date.now() - 3 * H, "not_home"), row(Date.now() - 3 * H + 40 * 60e3, "home")];
-  const off = new InternetBoxCard();
+  const rows = [row(NOW - 400 * H, "home"), row(NOW - 3 * H, "not_home"), row(NOW - 3 * H + 40 * 60e3, "home")];
+  const off = new Card();
   off._config = { box: "router" };
   off._hass = hassWith(calls, rows);
   assert.doesNotMatch(off._render(), /class="ground g-month"|data-action="outfold"/);
   assert.equal(calls.filter((c) => c.type === "history/history_during_period").length, 0);
 
-  const el = new InternetBoxCard();
+  const el = new Card();
   el._config = { box: "router", show_outages: true, show_history: false };
   el._hass = hassWith(calls, rows);
   el._update = () => {

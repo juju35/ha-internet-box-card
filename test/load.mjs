@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { sources } from "./source.mjs";
 
-export const load = (file, names) => {
+export const load = (file, names, globals = {}) => {
   const src = (sources[file] ?? readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8"));
   class HTMLElement {
     attachShadow() {
@@ -41,6 +41,7 @@ export const load = (file, names) => {
     Date,
     setTimeout,
     clearTimeout,
+    ...globals,
   };
   vm.createContext(context);
   return vm.runInContext(`${src}\n;({ ${names.join(", ")} })`, context);
