@@ -88,6 +88,7 @@ export class InternetBoxMiniCard extends InternetBoxCard {
   _zoom(on) {
     if (this._zoomed === on) return;
     this._zoomed = on;
+    this._freeSpare();
     this._update();
   }
 

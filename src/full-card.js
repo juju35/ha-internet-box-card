@@ -5,7 +5,7 @@ import { ICONS } from "./core.js";
 import { esc, fmtRate, fmtUptime, lineOf, noValue, num, numLang, svgIcon, temperature, toBps, tzOffset } from "./helpers.js";
 import { boxFor, brandOf, discoverSpeedtest, listBoxes, partitionLabel, shortName } from "./entity-discovery.js";
 import { OUT_GAP, OUT_SHORT, OUT_TINY, outDay, outUnion } from "./outages.js";
-import { BANNER_STYLE, BASE_STYLE, InternetBoxBase, watchOutside } from "./shared-styles.js";
+import { BANNER_STYLE, BASE_STYLE, InternetBoxBase } from "./shared-styles.js";
 
 export const ring = (pct) => {
   const r = 26;
@@ -271,20 +271,8 @@ export class InternetBoxCard extends InternetBoxBase {
     }>${svgIcon(ICONS.refresh, running ? "spin" : "")}</button>`;
   }
 
-  connectedCallback() {
-    super.connectedCallback?.();
-    // A click elsewhere folds the outages' twelve months back. Not the day's detail: closed while what is under the card
-    // is being read, it would move it.
-    (this._outWatch ??= watchOutside(this, () => {
-      if (!this._outOpen) return;
-      this._outOpen = false;
-      this._update();
-    })).on();
-  }
-
   disconnectedCallback() {
     super.disconnectedCallback?.();
-    this._outWatch?.off();
     // Left (another view, a conditional card hidden): comes back folded.
     this._outOpen = false;
     this._outDay = null;

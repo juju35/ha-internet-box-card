@@ -100,3 +100,56 @@ test("the days fit a finger and the detail stays in the card, at every width", a
     }
   }
 });
+
+test("at the end of the page, closing a day or the twelve months keeps the page still; the space left goes as it scrolls up", async (t) => {
+  if (skip) return t.skip(skip);
+  for (const inner of [false, true]) {
+    const page = await open(460);
+    await page.evaluate((inner) => {
+      document.getElementById("out").style.height = "20px";
+      // The card in a box that scrolls, as in a dialog, or in the page itself
+      if (inner) document.body.style.cssText = "margin:0;overflow:hidden";
+      const box = document.createElement("div");
+      box.id = "box";
+      if (inner) box.style.cssText = "height:500px;overflow:auto";
+      box.append(...document.body.children);
+      document.body.append(box);
+      window.scroller = inner ? box : document.scrollingElement;
+    }, inner);
+    await page.locator(".cal").waitFor();
+    for (const [button, part] of [[cell, ".oday"], [".fold", ".ybars"]]) {
+      const at = `${inner ? "box" : "page"} ${part}`;
+      await page.locator(button).click();
+      const natural = () => page.evaluate(() => window.card.offsetHeight - window.card.shadowRoot.querySelector("ha-card").offsetHeight);
+      const where = () => page.evaluate((sel) => [window.scroller.scrollTop, window.card.shadowRoot.querySelector(sel).getBoundingClientRect().top], button);
+      await page.evaluate(() => (window.scroller.scrollTop = 1e6));
+      const before = await where();
+      await page.evaluate((sel) => window.card.shadowRoot.querySelector(sel).click(), button);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      assert.equal(await page.locator(part).count(), 0, at);
+      assert.deepEqual(await where(), before, `${at}: still`);
+      const spare = await natural();
+      assert.ok(spare > 20, `${at}: ${spare}px kept`);
+      // A new state of the box draws the card again: still there
+      await page.evaluate(() => window.card._update());
+      assert.deepEqual(await where(), before, `${at}: still after a drawing`);
+      await page.evaluate(() => (window.scroller.scrollTop -= 15));
+      await page.waitForTimeout(60);
+      assert.equal(await natural(), spare - 15, `${at}: given back as it scrolls`);
+      await page.evaluate(() => (window.scroller.scrollTop -= 400));
+      await page.waitForTimeout(60);
+      assert.equal(await natural(), 0, `${at}: all given back`);
+      assert.equal(await page.evaluate(() => window.card.style.minHeight), "");
+    }
+    await page.close();
+  }
+});
+
+test("a click elsewhere leaves the twelve months open", async (t) => {
+  if (skip) return t.skip(skip);
+  const page = await open(460);
+  await page.locator(".fold").click();
+  await page.locator("#out").click({ position: { x: 5, y: 5 } });
+  assert.equal(await page.locator(".ybars").count(), 1);
+  await page.close();
+});
