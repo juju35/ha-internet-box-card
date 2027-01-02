@@ -10,7 +10,7 @@
 - **Page kept still**: a click elsewhere no longer folds the twelve months of the outages back, which moved what was being read under the card; and at the end of a page, folding them or closing a day no longer pulls the page down.
 
 ### Performance
-- With `show_outages`, each drawing of the card takes less than half the time it did: its date formatters are made once.
+- With `show_outages`, each drawing of the card takes less time: its date formatters are made once.
 
 ## 3.17.0 - 2027-01-02
 
