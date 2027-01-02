@@ -273,11 +273,11 @@ export class InternetBoxCard extends InternetBoxBase {
 
   connectedCallback() {
     super.connectedCallback?.();
-    // A click elsewhere folds the outages' twelve months back and closes the day's detail.
+    // A click elsewhere folds the outages' twelve months back. Not the day's detail: closed while what is under the card
+    // is being read, it would move it.
     (this._outWatch ??= watchOutside(this, () => {
-      if (!this._outOpen && !this._outDay) return;
+      if (!this._outOpen) return;
       this._outOpen = false;
-      this._outDay = null;
       this._update();
     })).on();
   }
@@ -418,13 +418,14 @@ export class InternetBoxCard extends InternetBoxBase {
     const seg = (cls, s) => `<i class="${cls}" style="left:${left(s.start)};width:${+(((s.end - s.start) / len) * 100).toFixed(2)}%"></i>`;
     // Periods less than 5 minutes apart are drawn as one: a probe can leave hundreds of them in a day.
     const near = (list) => outUnion(list.map((s) => ({ start: s.start, end: s.end + 3e5 }))).map((s) => ({ start: s.start, end: s.end - 3e5 }));
-    const bar = [seg("up", { start: d.start, end: d.until }), ...kinds.flatMap(([cls, , list]) => (cls === "down" ? list.map((s) => seg(`down${sev(s.end - s.start)}`, s)) : near(list).map((s) => seg(cls, s))))];
+    const bar = [seg("up", { start: d.start, end: d.until }), ...kinds.flatMap(([cls, , list]) => (cls === "down" ? list.map((s) => seg(`down${sev(s.whole)}`, s)) : near(list).map((s) => seg(cls, s))))];
     // A line a period, in time order; more than four of a kind make a single line.
     const lines = kinds
       .flatMap(([cls, name, list]) => {
         const long = (s) => s.end - s.start;
-        if (list.length <= 4) return list.map((s) => ({ cls, name, at: s.start, when: `${time(s.start)} → ${time(s.end)}`, ms: long(s), top: long(s) }));
-        return [{ cls, name, at: list[0].start, when: `× ${list.length}`, ms: list.reduce((n, s) => n + long(s), 0), top: Math.max(...list.map(long)) }];
+        const now = (s) => cls === "down" && out.down && s.end === d.until && d.until < d.end;
+        if (list.length <= 4) return list.map((s) => ({ cls, name, at: s.start, when: now(s) ? `${time(s.start)} · ${this._t("ongoing")}` : `${time(s.start)} → ${time(s.end)}`, ms: long(s), top: s.whole }));
+        return [{ cls, name, at: list[0].start, when: `× ${list.length}`, ms: list.reduce((n, s) => n + long(s), 0), top: Math.max(...list.map((s) => s.whole)) }];
       })
       .sort((a, b) => a.at - b.at);
     if (d.up >= 60000) lines.push({ cls: "up", name: this._t(out.checked ? "outage_proven" : "online"), ms: d.up, top: 0 });

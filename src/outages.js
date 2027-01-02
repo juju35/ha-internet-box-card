@@ -190,8 +190,9 @@ const outWithin = (spans, a, b) => {
   return n;
 };
 
-// The periods of `list` within [a, b), cut at its ends.
-const outClip = (list, a, b) => list.filter((s) => s.start < b && s.end > a).map((s) => ({ start: Math.max(s.start, a), end: Math.min(s.end, b) }));
+// The periods of `list` within [a, b), cut at its ends; `whole` is the length before the cut, the one that gives an outage
+// over midnight the same colour as on the calendar.
+const outClip = (list, a, b) => list.filter((s) => s.start < b && s.end > a).map((s) => ({ start: Math.max(s.start, a), end: Math.min(s.end, b), whole: s.end - s.start }));
 
 // The periods less the `holes` (in time order and apart).
 const outLess = (periods, holes) => {

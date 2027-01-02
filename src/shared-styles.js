@@ -321,6 +321,9 @@ export function spark(points, end) {
   )}"/></svg>`;
 }
 
+// The date formatters of the outages, by language, time zone, time format and options.
+const outFormats = new Map();
+
 /** Time of a recorder statistics row in ms: a number (Home Assistant 2023.3 and later) or an ISO date string. */
 export const statTime = (p) => (typeof p.start === "number" ? p.start : Date.parse(p.start));
 
@@ -862,7 +865,11 @@ export class InternetBoxBase extends HTMLElement {
       // The time format of the user's profile (12 / 24 h), else the language's.
       const tf = this._hass?.locale?.time_format;
       const cycle = opts.hour && (tf === "24" || tf === "12") ? { hourCycle: tf === "24" ? "h23" : "h12" } : {};
-      return new Intl.DateTimeFormat(numLang(this._hass, this._config), { ...opts, ...cycle, timeZone: tz || undefined }).format(new Date(ms));
+      // A formatter is slow to make and a render uses one for each day: made once for each format.
+      const lang = numLang(this._hass, this._config);
+      const key = JSON.stringify([lang, tz, tf, opts]);
+      if (!outFormats.has(key)) outFormats.set(key, new Intl.DateTimeFormat(lang, { ...opts, ...cycle, timeZone: tz || undefined }));
+      return outFormats.get(key).format(new Date(ms));
     } catch {
       return new Date(ms).toLocaleString();
     }

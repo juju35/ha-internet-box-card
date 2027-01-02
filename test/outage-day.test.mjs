@@ -1,5 +1,5 @@
 // Browser test (Chromium through Playwright) of the detail of a day of the outages calendar: opened by a click or the
-// keyboard, closed by the same day, its cross or a click elsewhere, big enough for a finger, inside the card at every
+// keyboard, closed by the same day or its cross, big enough for a finger, inside the card at every
 // width, without moving the page. Skipped when Playwright or Chromium is not installed, except in CI, where it must run.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
@@ -21,13 +21,13 @@ after(() => browser?.close());
 
 const DAY = new Date(Date.parse(NOW) - 864e5).toISOString().slice(0, 10);
 
-const open = async (width, language = "en") => {
+const open = async (width, language = "en", time_format = "24") => {
   const page = await browser.newPage({ viewport: { width: 700, height: 500 } });
   await page.clock.setFixedTime(new Date(NOW));
   await page.setContent(`<body style="margin:0"><div id="root" style="width:${width}px"></div><p id="out" style="height:900px">elsewhere</p></body>`);
   await page.addScriptTag({ content: source });
   await page.evaluate(
-    ({ states, entities, devices, language, day }) => {
+    ({ states, entities, devices, language, time_format, day }) => {
       const el = document.createElement("internet-box-card");
       el.setConfig({ type: "custom:internet-box-card", show_outages: true, outage_check: "sensor.probe", outage_check_max_age: 900 });
       const at = (time) => Date.parse(`${day}T${time}:00Z`) / 1000;
@@ -38,11 +38,11 @@ const open = async (width, language = "en") => {
         for (let t = at("00:00") - 864e3; t * 1000 <= Date.now(); t += 600) if (t < at("18:00") || t > at("20:00")) checks.push({ s: new Date(t * 1000).toISOString(), lu: t });
         return { [msg.entity_ids[0]]: [{ s: "home", lu: from }, { s: "not_home", lu: at("18:30") }, { s: "home", lu: at("18:42") }], "sensor.probe": checks };
       };
-      el.hass = { states, entities, devices, language, locale: { language, time_format: "24" }, config: { time_zone: "UTC" }, callWS };
+      el.hass = { states, entities, devices, language, locale: { language, time_format }, config: { time_zone: "UTC" }, callWS };
       document.getElementById("root").appendChild(el);
       window.card = el;
     },
-    { states, entities, devices, language, day: DAY }
+    { states, entities, devices, language, time_format, day: DAY }
   );
   await page.locator(".cal").waitFor();
   return page;
@@ -69,16 +69,19 @@ test("a day opens under the calendar and closes, by pointer and keyboard, the pa
   assert.equal(await panel.count(), 0, "the cross closes it");
   assert.ok(await page.evaluate((sel) => window.card.shadowRoot.activeElement === window.card.shadowRoot.querySelector(sel), cell), "the focus goes back to the day");
   await day.click();
-  await page.locator("#out").click({ position: { x: 5, y: 5 } });
-  assert.equal(await panel.count(), 0, "a click elsewhere closes it");
+  await page.evaluate(() => scrollTo(0, 300 + document.getElementById("out").getBoundingClientRect().top + scrollY - innerHeight));
+  const read = () => page.evaluate(() => document.getElementById("out").getBoundingClientRect().top);
+  const at = await read();
+  await page.mouse.click(20, 480);
+  assert.equal(await read(), at, "a tap under the card does not move what is read there");
   await page.close();
 });
 
 test("the days fit a finger and the detail stays in the card, at every width", async (t) => {
   if (skip) return t.skip(skip);
-  for (const language of ["en", "de", "el"]) {
+  for (const [language, time] of [["en", "24"], ["en", "12"], ["es", "12"], ["bg", "24"], ["el", "12"]]) {
     for (const width of [280, 360, 460, 640]) {
-      const page = await open(width, language);
+      const page = await open(width, language, time);
       await page.locator(cell).click();
       const r = await page.evaluate((sel) => {
         const root = window.card.shadowRoot;
@@ -92,7 +95,7 @@ test("the days fit a finger and the detail stays in the card, at every width", a
           overlap: labels.some((b, i) => i && b.left < labels[i - 1].right),
         };
       }, cell);
-      assert.deepEqual(r, { cell: 36, cross: 44, over: [], overlap: false }, `${language} ${width}px`);
+      assert.deepEqual(r, { cell: 36, cross: 44, over: [], overlap: false }, `${language} ${time} h ${width}px`);
       await page.close();
     }
   }

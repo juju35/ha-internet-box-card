@@ -547,8 +547,8 @@ test("day: its outages, its time without a recent check or without data, and the
     unknown: [{ start: at(5.5), end: at(9) }],
   };
   const d = outDay(day, link, NOW, "UTC");
-  assert.deepEqual(json(d.down), [{ start: at(0), end: at(1) }, { start: at(5), end: at(6) }], "cut at midnight");
-  assert.deepEqual(json(d.unproven), [{ start: at(6), end: at(8) }]);
+  assert.deepEqual(json(d.down), [{ start: at(0), end: at(1), whole: 2 * H }, { start: at(5), end: at(6), whole: H }], "cut at midnight, its whole length kept");
+  assert.deepEqual(json(d.unproven), [{ start: at(6), end: at(8), whole: 2 * H }]);
   assert.deepEqual(json(d.lost), [{ start: at(8), end: at(9) }], "told once");
   assert.equal(d.up, 19 * H);
   // Today stops now; before the history, no data
@@ -593,4 +593,15 @@ test("card: many periods of a kind in a day make one line; without checks, the l
   assert.match(html, /Outage<span> · × 6<\/span><\/span><b>12 min</);
   assert.match(html, /<span class="what">Online<\/span><b>23 h 48 min</);
   assert.doesNotMatch(html, /class="gap"/);
+});
+
+test("card: an outage over midnight keeps its colour on both days; one running now says so", async () => {
+  const day = Date.UTC(2026, 9, 19);
+  const link = [row(NOW - 60 * H, "home"), row(day - H, "not_home"), row(day + 10 * MIN, "home"), row(NOW - 20 * MIN, "not_home")];
+  const c = checkCard({ "device_tracker.router": link }, { outage_check: undefined });
+  c.el._hass.locale = { language: "en", time_format: "24" };
+  c.el._outDay = day;
+  assert.match(await c.draw(), /<i class="down crit"><\/i><span class="what">Outage<span> · 00:00 → 00:10<\/span><\/span><b>10 min</);
+  c.el._outDay = day + 24 * H;
+  assert.match(await c.draw(), /Outage<span> · 11:40 · Ongoing<\/span><\/span><b>20 min</);
 });
