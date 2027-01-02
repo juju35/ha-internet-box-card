@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load } from "./load.mjs";
 
-const { outAge, outProofs, outProve, outDown, outSpans, outMonth, outYear, outCause, outUpdates, outVersions, outMerge, outFrom, outParts, InternetBoxCard } = load("internet-box-card.js", [
+const { outDay, outAge, outProofs, outProve, outDown, outSpans, outMonth, outYear, outCause, outUpdates, outVersions, outMerge, outFrom, outParts, InternetBoxCard } = load("internet-box-card.js", [
+  "outDay",
   "outAge",
   "outProofs",
   "outProve",
@@ -286,7 +287,7 @@ test("card: an outage running now is red today and shown as ongoing", async () =
   assert.equal(out.down, true);
   assert.match(el.html, /Ongoing/);
   const today = out.month.today;
-  assert.match(el.html, new RegExp(`<span class="long"[^>]*>${today + 1}<`));
+  assert.match(el.html, new RegExp(`<button [^>]*class="long"[^>]*>${today + 1}<`));
   // The banner: "Offline · 20 min" and "Outage since …" under the title.
   assert.match(el.html, /Offline · 20 min/);
   assert.match(el.html, /Outage since \d\d:\d\d/);
@@ -361,7 +362,7 @@ test("card: the last 30 days name their dates and the total time down (#169)", a
   const html = await shown({ outage_period: "30_days" }, cut);
   assert.match(html, /<div class="out-sub">[A-Z][a-z]{2} \d+ – [A-Z][a-z]{2} \d+<\/div>/);
   assert.match(html, /<div class="v ">1<\/div><div class="s">42 min in total<\/div>/);
-  assert.equal(html.match(/<div class="cal"[\s\S]*?<\/div>/)[0].match(/<span/g).length, 30);
+  assert.equal(html.match(/<div class="cal"[\s\S]*?<\/div>/)[0].match(/<(span|button)/g).length, 30);
   assert.match(await shown({ outage_period: "30_days" }, [row(at(60 * 24 * 40), "home")]), /No outage in the last 30 days/);
   assert.doesNotMatch(await shown({}, cut), /in total/);
 });
@@ -496,7 +497,7 @@ test("card: outage_check needs its longest time; the history of the check comes 
   assert.equal(on.calls.length, 1);
   assert.deepEqual(json(on.calls[0].entity_ids), ["device_tracker.router", "sensor.probe"]);
   assert.match(html, /<div class="known">100\.00 % over 1 h 0 min known · 1 d 5 h without data<\/div>/);
-  assert.match(html, /title="12 h 0 min without a recent check">20</);
+  assert.match(html, /class="nodata gap"[^>]*title="12 h 0 min without a recent check">20</);
   assert.match(html, /No outage this month/);
   // A minute later, nothing is asked again; past five, only what came since
   await on.draw(NOW + MIN);
@@ -517,7 +518,7 @@ test("card: no history of the check: undetermined, and it says so; the outages s
   const cut = await checkCard({ "device_tracker.router": [...link, row(NOW - 5 * H, "not_home"), row(NOW - 4 * H, "home")], "sensor.probe": [row(NOW - 30 * H, "unavailable")] }).draw();
   assert.match(cut, /Undetermined/);
   assert.match(cut, /<div class="v ">1<\/div>/);
-  assert.match(cut, /class="long" title="1 h 0 min · 11 h 0 min without a recent check">20</);
+  assert.match(cut, /class="long gap"[^>]*title="1 h 0 min · 11 h 0 min without a recent check">20</);
 });
 
 test("card: between two answers, the state of the check tells the last one (#169)", async () => {
@@ -534,4 +535,73 @@ test("card: between two answers, the state of the check tells the last one (#169
   await dead.draw();
   await dead.draw(NOW + 4 * MIN);
   assert.equal(unproven(dead), 2.5 * MIN);
+});
+
+test("day: its outages, its time without a recent check or without data, and the rest up, in that order of weight", () => {
+  const day = Date.UTC(2026, 9, 19);
+  const at = (h) => day + h * H;
+  const link = {
+    from: day - 48 * H,
+    spans: [{ start: at(-1), end: at(1) }, { start: at(5), end: at(6) }],
+    unproven: [{ start: at(6), end: at(8) }],
+    unknown: [{ start: at(5.5), end: at(9) }],
+  };
+  const d = outDay(day, link, NOW, "UTC");
+  assert.deepEqual(json(d.down), [{ start: at(0), end: at(1), whole: 2 * H }, { start: at(5), end: at(6), whole: H }], "cut at midnight, its whole length kept");
+  assert.deepEqual(json(d.unproven), [{ start: at(6), end: at(8), whole: 2 * H }]);
+  assert.deepEqual(json(d.lost), [{ start: at(8), end: at(9) }], "told once");
+  assert.equal(d.up, 19 * H);
+  // Today stops now; before the history, no data
+  const today = outDay(Date.UTC(2026, 9, 20), { spans: [], from: NOW - 2 * H }, NOW, "UTC");
+  assert.deepEqual([today.until, today.up, json(today.lost)], [NOW, 2 * H, [{ start: Date.UTC(2026, 9, 20), end: NOW - 2 * H }]]);
+  // The day the clocks go back has 25 hours
+  const back = Date.UTC(2026, 9, 24, 22);
+  const long = outDay(back, { spans: [], from: day }, NOW + 200 * H, "Europe/Paris");
+  assert.deepEqual([(long.end - back) / H, long.up / H], [25, 25]);
+});
+
+test("card: a day opens its detail under the calendar, with the hours of each period", async () => {
+  const day = Date.UTC(2026, 9, 19);
+  const link = [row(NOW - 60 * H, "home"), row(day + 18.5 * H, "not_home"), row(day + 18.7 * H, "home")];
+  const checks = checksAt(...every(NOW - 60 * H, day + 18 * H, 10 * MIN), ...every(day + 20 * H, NOW, 10 * MIN));
+  const c = checkCard({ "device_tracker.router": link, "sensor.probe": checks }, { outage_check_max_age: 900 });
+  c.el._hass.locale = { language: "en", time_format: "24" };
+  const closed = await c.draw();
+  assert.doesNotMatch(closed, /class="oday"/);
+  assert.match(closed, /<i class="gap"><\/i>without a recent check/, "in the legend");
+  assert.match(closed, new RegExp(`<button type="button" class="short gap" data-action="outday" data-day="${day}" aria-expanded="false" aria-label="[^"]*19[^"]*12 min`));
+  c.el._outDay = day;
+  const html = await c.draw();
+  assert.match(html, new RegExp(`data-day="${day}" aria-expanded="true"`));
+  const panel = html.slice(html.indexOf('class="oday"'), html.indexOf('class="out-sub">Last'));
+  assert.match(panel, /Monday/);
+  assert.match(panel, /Outage<span> · 18:30 → 18:42<\/span><\/span><b>12 min</);
+  assert.match(panel, /Without a recent check<span> · 18:42 → 20:00<\/span><\/span><b>1 h 18 min</);
+  assert.match(panel, /Line proven up<\/span><b>22 h /);
+  // A day out of the calendar (another month came): nothing open
+  c.el._outDay = day - 90 * 24 * H;
+  assert.doesNotMatch(await c.draw(), /class="oday"/);
+});
+
+test("card: many periods of a kind in a day make one line; without checks, the line is online", async () => {
+  const day = Date.UTC(2026, 9, 19);
+  const link = [row(NOW - 60 * H, "home")];
+  for (let i = 0; i < 6; i++) link.push(row(day + i * H, "not_home"), row(day + i * H + 2 * MIN, "home"));
+  const c = checkCard({ "device_tracker.router": link }, { outage_check: undefined });
+  c.el._outDay = day;
+  const html = await c.draw();
+  assert.match(html, /Outage<span> · × 6<\/span><\/span><b>12 min</);
+  assert.match(html, /<span class="what">Online<\/span><b>23 h 48 min</);
+  assert.doesNotMatch(html, /class="gap"/);
+});
+
+test("card: an outage over midnight keeps its colour on both days; one running now says so", async () => {
+  const day = Date.UTC(2026, 9, 19);
+  const link = [row(NOW - 60 * H, "home"), row(day - H, "not_home"), row(day + 10 * MIN, "home"), row(NOW - 20 * MIN, "not_home")];
+  const c = checkCard({ "device_tracker.router": link }, { outage_check: undefined });
+  c.el._hass.locale = { language: "en", time_format: "24" };
+  c.el._outDay = day;
+  assert.match(await c.draw(), /<i class="down crit"><\/i><span class="what">Outage<span> · 00:00 → 00:10<\/span><\/span><b>10 min</);
+  c.el._outDay = day + 24 * H;
+  assert.match(await c.draw(), /Outage<span> · 11:40 · Ongoing<\/span><\/span><b>20 min</);
 });

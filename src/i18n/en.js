@@ -130,5 +130,8 @@ export default {
   outage_check_max_age: "Longest time a check proves the line up (optional)",
   outage_check_max_age_helper: "Past it, the time online counts as unknown. Without it, the checks are not used",
   outage_unproven: "{1} without a recent check",
+  outage: "Outage",
+  outage_proven: "Line proven up",
+  close: "Close",
   outage_never_checked: "Availability undetermined: no successful check of {1} in the history of this period",
 };

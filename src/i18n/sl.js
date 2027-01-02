@@ -132,5 +132,8 @@ export default {
   outage_check_max_age: "Najdaljši čas, za katerega preverjanje dokazuje povezavo (neobvezno)",
   outage_check_max_age_helper: "Po njem čas na spletu šteje kot neznan. Brez njega se preverjanja ne uporabljajo",
   outage_unproven: "{1} brez nedavnega preverjanja",
+  outage: "Izpad",
+  outage_proven: "Povezava potrjena",
+  close: "Zapri",
   outage_never_checked: "Razpoložljivost nedoločena: v zgodovini tega obdobja ni uspešnega preverjanja {1}",
 };

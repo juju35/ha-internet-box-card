@@ -130,5 +130,8 @@ export default {
   outage_check_max_age: "Maksimal tid, en kontrol beviser forbindelsen (valgfri)",
   outage_check_max_age_helper: "Derefter tæller tiden online som ukendt. Uden den bruges kontrollerne ikke",
   outage_unproven: "{1} uden nylig kontrol",
+  outage: "Udfald",
+  outage_proven: "Forbindelse bekræftet",
+  close: "Luk",
   outage_never_checked: "Tilgængelighed ubestemt: ingen vellykket kontrol af {1} i historikken for denne periode",
 };

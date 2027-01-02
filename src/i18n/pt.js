@@ -130,5 +130,8 @@ export default {
   outage_check_max_age: "Tempo máximo em que uma verificação prova a ligação (opcional)",
   outage_check_max_age_helper: "Depois disso, o tempo online conta como desconhecido. Sem ele, as verificações não são usadas",
   outage_unproven: "{1} sem verificação recente",
+  outage: "Falha",
+  outage_proven: "Ligação comprovada",
+  close: "Fechar",
   outage_never_checked: "Disponibilidade indeterminada: nenhuma verificação bem-sucedida de {1} no histórico deste período",
 };

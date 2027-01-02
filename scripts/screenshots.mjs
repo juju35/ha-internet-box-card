@@ -76,6 +76,9 @@ const shots = [
   { file: "card-outages-months-dark", type: "internet-box-card", theme: "dark", width: 460, config: { show_outages: true }, unfold: true },
   { file: "card-outages-30-days", type: "internet-box-card", theme: "light", width: 460, config: { show_outages: true, outage_period: "30_days", show_outage_coverage: true } },
   { file: "card-outages-30-days-dark", type: "internet-box-card", theme: "dark", width: 460, config: { show_outages: true, outage_period: "30_days", show_outage_coverage: true } },
+  // A day opened in the calendar, with the checks of a probe (outage_check): an outage, then time without a recent check.
+  { file: "card-outages-day", type: "internet-box-card", theme: "light", width: 460, config: { show_outages: true, outage_check: "sensor.probe_last_success", outage_check_max_age: 900 }, day: "2026-10-17" },
+  { file: "card-outages-day-dark", type: "internet-box-card", theme: "dark", width: 460, config: { show_outages: true, outage_check: "sensor.probe_last_success", outage_check_max_age: 900 }, day: "2026-10-17" },
   // The banner during an outage (the router away for 12 min): only the header is captured.
   { file: "card-outage-now", type: "internet-box-card", theme: "light", width: 460, config: { show_outages: true }, down: true },
   { file: "card-outage-now-dark", type: "internet-box-card", theme: "dark", width: 460, config: { show_outages: true }, down: true },
@@ -96,7 +99,7 @@ async function openCard(browser, s) {
   await page.addScriptTag({ content: HA_CARD });
   await page.addScriptTag({ content: cardJs });
   await page.evaluate(
-    ({ type, config, zoom, unfold, down, dark, states, entities, devices, now }) => {
+    ({ type, config, zoom, unfold, day, down, dark, states, entities, devices, now }) => {
       if (down) states = { ...states, "device_tracker.freebox_v9_r1": { ...states["device_tracker.freebox_v9_r1"], state: "not_home" } };
       const el = document.createElement(type);
       el.setConfig({ type: `custom:${type}`, ...config });
@@ -123,6 +126,15 @@ async function openCard(browser, s) {
         if (cutNow) rows.push({ s: off, lu: Date.parse(now) / 1000 - 12 * 60 });
         return rows;
       };
+      // The probe's successful checks, every 10 minutes since 1 November 2025, but for three stops of October.
+      const stops = [["2026-10-13T02:10", 150], ["2026-10-15T01:20", 415], ["2026-10-17T18:30", 97]].map(([at, min]) => [Date.parse(`${at}:00Z`), min * 60e3]);
+      const checks = () => {
+        const rows = [];
+        for (let at = Date.parse("2025-11-01T00:00:00Z"); at <= Date.parse(now); at += 600e3) {
+          if (!stops.some(([from, len]) => at >= from && at < from + len)) rows.push({ s: new Date(at).toISOString(), lu: at / 1000 });
+        }
+        return rows;
+      };
       // With attributes (the firmware versions): the router tracker updated to 4.13.1 by the restart of 9 October.
       const versions = (id) => [
         { s: "home", a: { ...states[id]?.attributes, firmware_version: "4.13.0" }, lu: Date.parse("2026-06-01T00:00:00Z") / 1000 },
@@ -132,7 +144,7 @@ async function openCard(browser, s) {
         msg.type === "history/history_during_period"
           ? msg.no_attributes === false
             ? Object.fromEntries(msg.entity_ids.map((id) => [id, versions(id)]))
-            : { [msg.entity_ids[0]]: history(msg.entity_ids[0]) }
+            : { [msg.entity_ids[0]]: history(msg.entity_ids[0]), ...(config.outage_check ? { [config.outage_check]: checks() } : {}) }
           : Object.fromEntries(
           (msg.statistic_ids || []).map((id, k) => [
             id,
@@ -152,8 +164,10 @@ async function openCard(browser, s) {
       // The twelve months unfolded once the history has come in.
       if (unfold)
         setTimeout(() => el.shadowRoot.querySelector(".fold")?.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 })), 300);
+      if (day)
+        setTimeout(() => el.shadowRoot.querySelector(`.cal [data-day="${Date.parse(day)}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 })), 300);
     },
-    { type: s.type, config: s.config, zoom: !!s.zoom, unfold: !!s.unfold, down: !!s.down, now: NOW, dark: s.theme === "dark", ...(s.mock || { states, entities, devices }) }
+    { type: s.type, config: s.config, zoom: !!s.zoom, unfold: !!s.unfold, day: s.day, down: !!s.down, now: NOW, dark: s.theme === "dark", ...(s.mock || { states, entities, devices }) }
   );
   return page;
 }

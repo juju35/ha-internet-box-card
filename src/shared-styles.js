@@ -321,6 +321,17 @@ export function spark(points, end) {
   )}"/></svg>`;
 }
 
+// What scrolls the card: the nearest ancestor that does, across the shadow roots, else the page.
+const scrollerOf = (card) => {
+  for (let n = card.parentNode || card.host; n; n = n.assignedSlot || n.parentNode || n.host) {
+    if (n.nodeType === 1 && n !== document.body && n !== document.documentElement && n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n;
+  }
+  return document.scrollingElement;
+};
+
+// The date formatters of the outages, by language, time zone, time format and options.
+const outFormats = new Map();
+
 /** Time of a recorder statistics row in ms: a number (Home Assistant 2023.3 and later) or an ISO date string. */
 export const statTime = (p) => (typeof p.start === "number" ? p.start : Date.parse(p.start));
 
@@ -396,8 +407,20 @@ export class InternetBoxBase extends HTMLElement {
       if (action?.dataset.action === "speedtest") return this._runSpeedtest();
       // The outages' twelve months fold and unfold.
       if (action?.dataset.action === "outfold") {
-        this._outOpen = !this._outOpen;
-        return this._update();
+        return this._stay(() => {
+          this._outOpen = !this._outOpen;
+        });
+      }
+      // A day of the calendar opens its detail under it; the same day again, or the cross, closes it.
+      if (action?.dataset.action === "outday") {
+        const day = Number(action.dataset.day);
+        const cross = action.classList.contains("close");
+        this._stay(() => {
+          this._outDay = cross || this._outDay === day ? null : day;
+        });
+        // The cross is gone: the focus goes back to its day.
+        if (cross) this.shadowRoot.querySelector(`.cal [data-day="${day}"]`)?.focus({ preventScroll: true });
+        return;
       }
       const press = path.find((n) => n.dataset?.press);
       if (press) {
@@ -453,6 +476,7 @@ export class InternetBoxBase extends HTMLElement {
 
   disconnectedCallback() {
     this._onDialogOutsideWatch?.off();
+    this._freeSpare();
     this._fitObserver?.disconnect();
     // Left (another dashboard view, a conditional card hidden): back to the default state, so that the card does
     // not come back unfolded or with its popup open.
@@ -827,7 +851,7 @@ export class InternetBoxBase extends HTMLElement {
       .slice(-3)
       .reverse()
       .map((s) => ({ ...s, cause: outCause(s, boots.filter(Number.isFinite), this._outFw || []) }));
-    const data = { spans, from, kept, month: outMonth(spans, from, now, tz, unknown, days, unproven), year: outYear(spans, from, now, tz, unknown, unproven), last, down: spans.at(-1)?.open === true };
+    const data = { spans, from, unknown, unproven: unproven || [], checked: !!proofs, kept, month: outMonth(spans, from, now, tz, unknown, days, unproven), year: outYear(spans, from, now, tz, unknown, unproven), last, down: spans.at(-1)?.open === true };
     this._outCalc = { minute, days, age, hist: this._outHist, data };
     return data;
   }
@@ -852,7 +876,11 @@ export class InternetBoxBase extends HTMLElement {
       // The time format of the user's profile (12 / 24 h), else the language's.
       const tf = this._hass?.locale?.time_format;
       const cycle = opts.hour && (tf === "24" || tf === "12") ? { hourCycle: tf === "24" ? "h23" : "h12" } : {};
-      return new Intl.DateTimeFormat(numLang(this._hass, this._config), { ...opts, ...cycle, timeZone: tz || undefined }).format(new Date(ms));
+      // A formatter is slow to make and a render uses one for each day: made once for each format.
+      const lang = numLang(this._hass, this._config);
+      const key = JSON.stringify([lang, tz, tf, opts]);
+      if (!outFormats.has(key)) outFormats.set(key, new Intl.DateTimeFormat(lang, { ...opts, ...cycle, timeZone: tz || undefined }));
+      return outFormats.get(key).format(new Date(ms));
     } catch {
       return new Date(ms).toLocaleString();
     }
@@ -884,6 +912,50 @@ export class InternetBoxBase extends HTMLElement {
     this._fitPill();
   }
 
+  // Opens or closes a part of the card (`change`). At the end of the page, a card that gets shorter pulls the whole page
+  // down under the finger: the height lost is kept as empty space under the card, given back as the page is scrolled up.
+  _stay(change) {
+    const page = scrollerOf(this);
+    const top = page.scrollTop;
+    const end = () => page.scrollHeight - page.clientHeight;
+    this._freeSpare();
+    change();
+    this._update();
+    const lost = Math.ceil(top - end());
+    if (lost > 0) this._setSpare(lost);
+    if (page.scrollTop !== top) page.scrollTop = top;
+    if (lost <= 0) return;
+    // The page's own scroll is told to the document, not to its element.
+    const target = page === document.scrollingElement ? document : page;
+    const onScroll = () => {
+      const unseen = end() - page.scrollTop;
+      if (unseen >= this._spare) this._freeSpare();
+      else if (unseen >= 1) this._setSpare(this._spare - unseen);
+    };
+    target.addEventListener("scroll", onScroll, { passive: true });
+    this._spareOff = () => target.removeEventListener("scroll", onScroll);
+  }
+
+  _setSpare(px) {
+    this._spare = px;
+    // Also the height the card keeps while its pill is measured.
+    this._fitHeight = this._tall() + px;
+    this.style.minHeight = `${this._fitHeight}px`;
+  }
+
+  _freeSpare() {
+    this._spareOff?.();
+    this._spareOff = null;
+    if (!this._spare) return;
+    this._spare = 0;
+    this.style.minHeight = "";
+  }
+
+  // The card's own height, without the empty space under it.
+  _tall() {
+    return this.shadowRoot.querySelector("ha-card")?.offsetHeight || 0;
+  }
+
   // A pill on a line of its own leaves it for a moment to be measured: the card keeps the height it had before the
   // drawing meanwhile, or a page scrolled to its end would move up.
   _fitPill() {
@@ -891,7 +963,7 @@ export class InternetBoxBase extends HTMLElement {
     if (style) style.minHeight = `${this._fitHeight || 0}px`;
     this._measurePill();
     if (!style) return;
-    style.minHeight = "";
+    style.minHeight = this._spare ? `${this._tall() + this._spare}px` : "";
     this._fitHeight = this.offsetHeight;
   }
 

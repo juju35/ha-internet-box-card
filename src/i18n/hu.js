@@ -129,5 +129,8 @@ export default {
   outage_check_max_age: "Leghosszabb idő, ameddig egy ellenőrzés igazolja a kapcsolatot (nem kötelező)",
   outage_check_max_age_helper: "Ezen túl az online idő ismeretlennek számít. Nélküle az ellenőrzések nem számítanak",
   outage_unproven: "{1} friss ellenőrzés nélkül",
+  outage: "Kiesés",
+  outage_proven: "Igazolt kapcsolat",
+  close: "Bezárás",
   outage_never_checked: "A rendelkezésre állás nem ismert: ennek az időszaknak az előzményeiben nincs sikeres ellenőrzés ({1})",
 };

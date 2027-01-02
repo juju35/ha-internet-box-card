@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.18.0 - 2027-01-02
+
+### Features
+- **Detail of a day**: in the calendar of the outages, a tap on a day opens its 24 hours under the calendar: its outages, its time without a recent check (`outage_check`) or without data, each with its hours and its length, and the time the line was up. The same day again or the cross closes it. Until now this was only told on hover, never on a phone (#169).
+- **Time without a recent check**: a day that has some carries a hatched strip, also in the legend, instead of staying plain green. The days of the calendar are taller, for a finger.
+
+### Fixes
+- **Page kept still**: a click elsewhere no longer folds the twelve months of the outages back, which moved what was being read under the card; and at the end of a page, folding them or closing a day no longer pulls the page down.
+
+### Performance
+- With `show_outages`, each drawing of the card takes less time: its date formatters are made once.
+
 ## 3.17.0 - 2027-01-02
 
 ### Features

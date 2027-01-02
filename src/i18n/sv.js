@@ -130,5 +130,8 @@ export default {
   outage_check_max_age: "Längsta tid som en kontroll bevisar anslutningen (valfri)",
   outage_check_max_age_helper: "Därefter räknas tiden online som okänd. Utan den används inte kontrollerna",
   outage_unproven: "{1} utan en färsk kontroll",
+  outage: "Avbrott",
+  outage_proven: "Anslutning bekräftad",
+  close: "Stäng",
   outage_never_checked: "Tillgänglighet obestämd: ingen lyckad kontroll av {1} i historiken för denna period",
 };

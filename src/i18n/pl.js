@@ -132,5 +132,8 @@ export default {
   outage_check_max_age: "Maksymalny czas, przez jaki sprawdzenie potwierdza połączenie (opcjonalnie)",
   outage_check_max_age_helper: "Po jego upływie czas online liczy się jako nieznany. Bez niego sprawdzenia nie są używane",
   outage_unproven: "{1} bez niedawnego sprawdzenia",
+  outage: "Awaria",
+  outage_proven: "Połączenie potwierdzone",
+  close: "Zamknij",
   outage_never_checked: "Dostępność nieokreślona: brak udanego sprawdzenia {1} w historii tego okresu",
 };

@@ -129,5 +129,8 @@ export default {
   outage_check_max_age: "Maximale tijd dat een controle de verbinding bewijst (optioneel)",
   outage_check_max_age_helper: "Daarna telt de tijd online als onbekend. Zonder deze tijd worden de controles niet gebruikt",
   outage_unproven: "{1} zonder recente controle",
+  outage: "Storing",
+  outage_proven: "Verbinding bevestigd",
+  close: "Sluiten",
   outage_never_checked: "Beschikbaarheid onbepaald: geen geslaagde controle van {1} in de geschiedenis van deze periode",
 };
