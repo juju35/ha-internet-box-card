@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load } from "./load.mjs";
 
-const { outDown, outSpans, outMonth, outYear, outCause, outUpdates, outVersions, outMerge, outFrom, outParts, InternetBoxCard } = load("internet-box-card.js", [
+const { outAge, outProofs, outProve, outDown, outSpans, outMonth, outYear, outCause, outUpdates, outVersions, outMerge, outFrom, outParts, InternetBoxCard } = load("internet-box-card.js", [
+  "outAge",
+  "outProofs",
+  "outProve",
   "outUpdates",
   "outVersions",
   "outMerge",
@@ -361,4 +364,174 @@ test("card: the last 30 days name their dates and the total time down (#169)", a
   assert.equal(html.match(/<div class="cal"[\s\S]*?<\/div>/)[0].match(/<span/g).length, 30);
   assert.match(await shown({ outage_period: "30_days" }, [row(at(60 * 24 * 40), "home")]), /No outage in the last 30 days/);
   assert.doesNotMatch(await shown({}, cut), /in total/);
+});
+
+// The checks of a probe (`outage_check`, #169)
+const MIN = 60e3;
+const iso = (ms) => new Date(ms).toISOString().replace("Z", "+00:00");
+const checksAt = (...times) => times.map((ms) => row(ms, iso(ms)));
+const every = (from, to, step) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
+const proven = (rows, checks, age) => {
+  const a = outSpans(rows, "binary_sensor.wan", NOW);
+  return { ...a, ...outProve(a, outProofs(checks, "UTC", age), NOW) };
+};
+
+test("checks: the time up past the longest time after the last check is unknown, not an outage", () => {
+  const a = proven([row(NOW - 4 * H, "on")], checksAt(NOW - 4 * H, NOW), H);
+  assert.deepEqual(json(a.spans), []);
+  assert.deepEqual(json(a.unproven), [{ start: NOW - 3 * H, end: NOW }]);
+  assert.deepEqual(json(a.unknown), json(a.unproven));
+  const m = outMonth(a.spans, a.from, NOW, "UTC", a.unknown, 0, a.unproven);
+  assert.deepEqual([m.known, m.unknown, m.availability, m.count], [H, 3 * H, 1, 0]);
+  assert.equal(m.days[19].unproven, 3 * H);
+  // Close enough checks leave nothing out
+  assert.deepEqual(json(proven([row(NOW - 4 * H, "on")], checksAt(...every(NOW - 4 * H, NOW, 0.5 * H)), H).unknown), []);
+});
+
+test("checks: an outage without a check stays one, next to the unknown time", () => {
+  const rows = [row(NOW - 8 * H, "on"), row(NOW - 6 * H, "off"), row(NOW - 4 * H, "on"), row(NOW - 2 * H, "unavailable"), row(NOW - H, "on")];
+  const a = proven(rows, checksAt(NOW - 8 * H, NOW - 4 * H), H);
+  assert.deepEqual(json(a.spans), [{ start: NOW - 6 * H, end: NOW - 4 * H, open: false }]);
+  assert.deepEqual(json(a.unproven), [
+    { start: NOW - 7 * H, end: NOW - 6 * H },
+    { start: NOW - 3 * H, end: NOW - 2 * H },
+    { start: NOW - H, end: NOW },
+  ]);
+  const m = outMonth(a.spans, a.from, NOW, "UTC", a.unknown, 0, a.unproven);
+  // 2 h proven, 2 h down; 3 h without a recent check and 1 h without a state
+  assert.deepEqual([m.known, m.unknown, m.down, m.count, m.availability], [4 * H, 4 * H, 2 * H, 1, 0.5]);
+  assert.equal(outYear(a.spans, a.from, NOW, "UTC", a.unknown, a.unproven).availability, 0.5);
+});
+
+test("checks: the time of the check counts, not the one it was written at; unavailable and dates without a time prove nothing", () => {
+  const proofs = (rows, tz = "UTC") => json(outProofs(rows, tz, H));
+  assert.deepEqual(proofs([row(NOW, iso(NOW - 3 * H))]), [{ start: NOW - 3 * H, end: NOW - 2 * H }], "written late");
+  assert.deepEqual(proofs([row(NOW, iso(NOW + 3 * H))]), [{ start: NOW, end: NOW + H }], "a clock ahead");
+  assert.deepEqual(proofs([row(NOW, "unavailable"), row(NOW, "unknown"), row(NOW, "2026-10-20"), row(NOW, "08:00:00"), row(NOW, "1760000000")]), []);
+  assert.deepEqual(proofs(undefined), []);
+  // Unavailable between two checks: the first one still proves its hour
+  assert.deepEqual(proofs([...checksAt(NOW - H), row(NOW - 0.9 * H, "unavailable"), ...checksAt(NOW - 0.5 * H)]), [{ start: NOW - H, end: NOW + 0.5 * H }]);
+  // An input_datetime, in Home Assistant's time zone: 13:10:30 in Paris is 11:10:30 UTC
+  assert.equal(proofs([row(NOW, "2026-10-20 13:10:30")], "Europe/Paris")[0].start, Date.UTC(2026, 9, 20, 11, 10, 30));
+  // The clocks go back on 25 October: the first 2:30 (0:30 UTC), written then, is not taken for the second
+  const first = Date.UTC(2026, 9, 25, 0, 30);
+  assert.equal(proofs([row(first, "2026-10-25 02:30:00")], "Europe/Paris")[0].start, first);
+  assert.deepEqual([outAge(900), outAge("900"), outAge(undefined), outAge(0), outAge(-5), outAge("x"), outAge(true)], [900e3, 900e3, 0, 0, 0, 0, 0]);
+});
+
+test("checks: a history that starts later, or none at all: unknown before, the outages still shown but not weighing", () => {
+  const start = Date.UTC(2026, 5, 1);
+  const cut = Date.UTC(2026, 9, 5, 8);
+  const rows = [row(start, "on"), row(cut, "off"), row(cut + H, "on")];
+  const first = Date.UTC(2026, 9, 18);
+  const a = proven(rows, checksAt(...every(first, NOW, 0.5 * H)), H);
+  for (const last of [0, 30]) {
+    const m = outMonth(a.spans, a.from, NOW, "UTC", a.unknown, last, a.unproven);
+    assert.deepEqual([m.availability, m.known, m.count, m.down], [1, NOW - first, 1, H]);
+    const day = (d) => m.days.find((x) => x.start === Date.UTC(2026, 9, d));
+    assert.deepEqual([day(4).level, day(5).level, day(19).level], ["nodata", "long", "none"]);
+    assert.equal(day(5).unproven, 23 * H);
+  }
+  const y = outYear(a.spans, a.from, NOW, "UTC", a.unknown, a.unproven);
+  assert.deepEqual([y.availability, y.months[10].covered, y.months[11].covered, y.months[11].down], [1, false, true, H]);
+
+  const none = proven(rows, [], H);
+  for (const last of [0, 30]) {
+    const m = outMonth(none.spans, none.from, NOW, "UTC", none.unknown, last, none.unproven);
+    assert.deepEqual([m.availability, m.known, m.count, m.down], [null, 0, 1, H]);
+  }
+  const all = outYear(none.spans, none.from, NOW, "UTC", none.unknown, none.unproven);
+  assert.deepEqual([all.availability, all.months[10].covered, all.months[11].down], [null, false, H]);
+
+  // The probe stopped before the month: the outage alone is no 0 %
+  const old = proven(rows, checksAt(Date.UTC(2026, 7, 1)), H);
+  assert.equal(outMonth(old.spans, old.from, NOW, "UTC", old.unknown, 0, old.unproven).availability, null);
+  // No link history: nothing to prove
+  assert.deepEqual(json(proven([], checksAt(NOW), H).unknown), []);
+});
+
+// The card at NOW, with the history of the link and of the check
+const checkCard = (histories, config = {}, live) => {
+  let now = NOW;
+  class At extends Date {
+    constructor(...args) {
+      super(...(args.length ? args : [now]));
+    }
+    static now() {
+      return now;
+    }
+  }
+  const { InternetBoxCard: Card } = load("internet-box-card.js", ["InternetBoxCard"], { Date: At });
+  const calls = [];
+  const el = new Card();
+  el._config = { box: "router", show_outages: true, show_history: false, outage_check: "sensor.probe", outage_check_max_age: 3600, ...config };
+  el._hass = hassWith([], []);
+  if (live) el._hass.states["sensor.probe"] = live;
+  el._hass.callWS = async (msg) => {
+    if (msg.type !== "history/history_during_period") return {};
+    calls.push(msg);
+    return { ...histories };
+  };
+  el._update = () => {
+    el.html = el._render();
+  };
+  const draw = async (at = NOW) => {
+    now = at;
+    el._update();
+    for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
+    return el.html;
+  };
+  return { el, calls, draw };
+};
+
+test("card: outage_check needs its longest time; the history of the check comes with the link's (#169)", async () => {
+  const histories = { "device_tracker.router": [row(NOW - 30 * H, "home")], "sensor.probe": checksAt(NOW - 30 * H, NOW) };
+  const off = checkCard(histories, { outage_check_max_age: undefined });
+  const plain = checkCard(histories, { outage_check: undefined, outage_check_max_age: undefined });
+  assert.equal(await off.draw(), await plain.draw(), "no effect without the longest time");
+  assert.deepEqual(json(off.calls[0].entity_ids), ["device_tracker.router"]);
+
+  const on = checkCard(histories);
+  const html = await on.draw();
+  assert.equal(on.calls.length, 1);
+  assert.deepEqual(json(on.calls[0].entity_ids), ["device_tracker.router", "sensor.probe"]);
+  assert.match(html, /<div class="known">100\.00 % over 1 h 0 min known · 1 d 5 h without data<\/div>/);
+  assert.match(html, /title="12 h 0 min without a recent check">20</);
+  assert.match(html, /No outage this month/);
+  // A minute later, nothing is asked again; past five, only what came since
+  await on.draw(NOW + MIN);
+  assert.equal(on.calls.length, 1);
+  histories["sensor.probe"] = checksAt(NOW, NOW + 4 * MIN);
+  await on.draw(NOW + 6 * MIN);
+  assert.equal(on.calls.length, 2);
+  assert.equal(Date.parse(on.calls[1].start_time), NOW - 2 * MIN);
+  assert.equal(on.el._outHist["sensor.probe"].length, 3);
+});
+
+test("card: no history of the check: undetermined, and it says so; the outages stay (#169)", async () => {
+  const link = [row(NOW - 30 * H, "home")];
+  const none = await checkCard({ "device_tracker.router": link }).draw();
+  assert.match(none, /Undetermined/);
+  assert.match(none, /<div class="known">Availability undetermined: no successful check of sensor\.probe in the history/);
+  assert.doesNotMatch(none, /No outage this month|class="long"[^>]*>\d/);
+  const cut = await checkCard({ "device_tracker.router": [...link, row(NOW - 5 * H, "not_home"), row(NOW - 4 * H, "home")], "sensor.probe": [row(NOW - 30 * H, "unavailable")] }).draw();
+  assert.match(cut, /Undetermined/);
+  assert.match(cut, /<div class="v ">1<\/div>/);
+  assert.match(cut, /class="long" title="1 h 0 min · 11 h 0 min without a recent check">20</);
+});
+
+test("card: between two answers, the state of the check tells the last one (#169)", async () => {
+  const live = (ms) => ({ state: iso(ms), last_changed: iso(ms), attributes: {} });
+  const histories = { "device_tracker.router": [row(NOW - 2 * H, "home")], "sensor.probe": checksAt(...every(NOW - 2 * H, NOW, MIN)) };
+  const unproven = (c) => c.el._outCalc.data.month.unknown;
+  const on = checkCard(histories, { outage_check_max_age: 90 }, live(NOW));
+  await on.draw();
+  on.el._hass.states["sensor.probe"] = live(NOW + 4 * MIN);
+  await on.draw(NOW + 4 * MIN);
+  assert.equal(unproven(on), 0, "the checks since the last answer are not missing");
+  // The probe stopped: told before the next answer
+  const dead = checkCard(histories, { outage_check_max_age: 90 }, live(NOW));
+  await dead.draw();
+  await dead.draw(NOW + 4 * MIN);
+  assert.equal(unproven(dead), 2.5 * MIN);
 });

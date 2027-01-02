@@ -125,4 +125,10 @@ export default {
   show_outage_coverage_helper: "Sub întreruperile lunii, chiar și când mai puțin de 1 % din lună este fără date",
   outage_entity: "Entitate de conexiune pentru întreruperi (opțional)",
   outage_entity_helper: "Istoricul ei arată când internetul a căzut: senzor binar WAN sau de conectivitate, tracker-ul routerului… Gol: găsită singură",
+  outage_check: "Ora ultimei verificări reușite (opțional)",
+  outage_check_helper: "Pentru o sondă care raportează la intervale regulate: senzorul sau input_datetime cu ora ultimei verificări reușite. Funcționează împreună cu durata maximă de mai jos",
+  outage_check_max_age: "Durata maximă pentru care o verificare dovedește conexiunea (opțional)",
+  outage_check_max_age_helper: "După aceasta, timpul online contează ca necunoscut. Fără ea, verificările nu sunt folosite",
+  outage_unproven: "{1} fără o verificare recentă",
+  outage_never_checked: "Disponibilitate nedeterminată: nicio verificare reușită a {1} în istoricul acestei perioade",
 };

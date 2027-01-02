@@ -127,4 +127,10 @@ export default {
   show_outage_coverage_helper: "Pod izpadi meseca, tudi ko je brez podatkov manj kot 1 % meseca",
   outage_entity: "Entiteta povezave za izpade (neobvezno)",
   outage_entity_helper: "Njena zgodovina pove, kdaj interneta ni bilo: binarni senzor WAN ali povezljivosti, sledilnik usmerjevalnika… Prazno: najde se sama",
+  outage_check: "Čas zadnjega uspešnega preverjanja (neobvezno)",
+  outage_check_helper: "Za sondo, ki poroča v rednih presledkih: senzor ali input_datetime s časom njenega zadnjega uspešnega preverjanja. Deluje skupaj z najdaljšim časom spodaj",
+  outage_check_max_age: "Najdaljši čas, za katerega preverjanje dokazuje povezavo (neobvezno)",
+  outage_check_max_age_helper: "Po njem čas na spletu šteje kot neznan. Brez njega se preverjanja ne uporabljajo",
+  outage_unproven: "{1} brez nedavnega preverjanja",
+  outage_never_checked: "Razpoložljivost nedoločena: v zgodovini tega obdobja ni uspešnega preverjanja {1}",
 };

@@ -125,4 +125,10 @@ export default {
   show_outage_coverage_helper: "Sotto le interruzioni del mese, anche quando meno dell'1 % del mese è senza dati",
   outage_entity: "Entità di connessione per le interruzioni (facoltativa)",
   outage_entity_helper: "Il suo storico dice quando internet era giù: sensore binario WAN o di connettività, tracker del router… Vuota: trovata da sola",
+  outage_check: "Ora dell'ultimo controllo riuscito (facoltativa)",
+  outage_check_helper: "Per una sonda che comunica a intervalli regolari: il sensore o l'input_datetime con l'ora dell'ultimo controllo riuscito. Funziona insieme al tempo massimo qui sotto",
+  outage_check_max_age: "Tempo massimo per cui un controllo prova la connessione (facoltativo)",
+  outage_check_max_age_helper: "Oltre, il tempo online conta come sconosciuto. Senza, i controlli non vengono usati",
+  outage_unproven: "{1} senza un controllo recente",
+  outage_never_checked: "Disponibilità indeterminata: nessun controllo riuscito di {1} nello storico di questo periodo",
 };

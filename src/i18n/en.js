@@ -125,4 +125,10 @@ export default {
   show_outage_coverage_helper: "Under the month's outages, even when less than 1 % of the month is without data",
   outage_entity: "Connection entity for the outages (optional)",
   outage_entity_helper: "Its history tells when the internet was down: a WAN or connectivity binary sensor, the router tracker… Found by itself when empty",
+  outage_check: "Time of the last successful check (optional)",
+  outage_check_helper: "For a probe that reports at regular intervals: the sensor or the input_datetime that gives the time of its last successful check. Works with the longest time below",
+  outage_check_max_age: "Longest time a check proves the line up (optional)",
+  outage_check_max_age_helper: "Past it, the time online counts as unknown. Without it, the checks are not used",
+  outage_unproven: "{1} without a recent check",
+  outage_never_checked: "Availability undetermined: no successful check of {1} in the history of this period",
 };

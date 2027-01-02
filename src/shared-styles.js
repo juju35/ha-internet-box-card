@@ -2,7 +2,7 @@
 // Shared styles
 // ---------------------------------------------------------------------------
 import { ICONS, MODEM_LINK, PIC_FIT, modelPic, sceneSvg } from "./core.js";
-import { OUT_OVERLAP, OUT_REFRESH, OUT_WHOLE, outCause, outFrom, outMerge, outMonth, outRow, outSpans, outUpdates, outVersions, outYear } from "./outages.js";
+import { OUT_OVERLAP, OUT_REFRESH, OUT_WHOLE, outAge, outCause, outFrom, outMerge, outMonth, outProofs, outProve, outRow, outSpans, outUnion, outUpdates, outVersions, outYear } from "./outages.js";
 import { CONFIRM_GUARD_MS, bootSec, esc, fireMoreInfo, fmtRate, fmtUptime, level, lineIcon, lineOf, missedCount, morph, noValue, normalizeConfig, numLang, parseDate, sameSig, svgIcon, t, threshold, tn, toBps, uptimeSec } from "./helpers.js";
 import { SPEEDTEST_RUN_MS, boxFor, boxModel, brandOf, deviceName, discoverSpeedtest, runService } from "./entity-discovery.js";
 
@@ -748,6 +748,8 @@ export class InternetBoxBase extends HTMLElement {
   // status pill) since the first day of the month eleven months ago, fetched again every 5 minutes, with the history of
   // the box's boot sensor to tell a restart from a line cut. Returns null when off or without a link entity,
   // { loading } until the first answer, else { spans, from, month, year, last, down } (worked out once a minute).
+  // With `outage_check` and `outage_check_max_age`, the history of the check's time comes along, and the time online it
+  // does not prove is unknown.
   _outages(box) {
     const c = this._config;
     if (!c.show_outages || !this._hass?.callWS) return null;
@@ -763,7 +765,10 @@ export class InternetBoxBase extends HTMLElement {
         .map((e) => e.entity_id),
       ...(this._s(box.scalars.router)?.attributes?.firmware_version !== undefined ? [box.scalars.router] : []),
     ];
-    const key = [id, boot || "", ...fw].join(",");
+    const age = c.outage_check ? outAge(c.outage_check_max_age) : 0;
+    const check = age ? c.outage_check : null;
+    const key = [id, boot || "", ...fw, ...(check ? [check] : [])].join(",");
+    const ids = [...new Set([id, boot, check].filter(Boolean))];
     const now = Date.now();
     const tz = this._hass.config?.time_zone;
     if (this._outKey !== key || now - this._outAt > OUT_REFRESH) {
@@ -776,7 +781,7 @@ export class InternetBoxBase extends HTMLElement {
       Promise.resolve()
         .then(() =>
           Promise.all([
-            this._hass.callWS({ ...period, entity_ids: [id, boot].filter(Boolean), minimal_response: true, no_attributes: true }),
+            this._hass.callWS({ ...period, entity_ids: ids, minimal_response: true, no_attributes: true }),
             // With their attributes: the versions are attributes. A failure only loses the update causes.
             fw.length ? this._hass.callWS({ ...period, entity_ids: fw, minimal_response: false, no_attributes: false }).catch(() => ({})) : {},
           ])
@@ -787,7 +792,7 @@ export class InternetBoxBase extends HTMLElement {
           if (kept === null) {
             Object.assign(this, { _outHist: r || {}, _outVersions: versions, _outStart: start, _outWholeAt: now });
           } else {
-            this._outHist = Object.fromEntries([id, boot].filter(Boolean).map((e) => [e, outMerge(this._outHist[e], r?.[e], kept)]));
+            this._outHist = Object.fromEntries(ids.map((e) => [e, outMerge(this._outHist[e], r?.[e], kept)]));
             this._outVersions = this._outVersions.map((known, i) => [...known, ...versions[i].filter((v) => v.at > (known.at(-1)?.at ?? 0) && v.version !== known.at(-1)?.version)]);
           }
           this._outFw = this._outVersions.flatMap(outUpdates);
@@ -804,8 +809,13 @@ export class InternetBoxBase extends HTMLElement {
     const minute = Math.floor(now / 60e3);
     // The calendar month, or today and the 29 days before it (`outage_period: 30_days`).
     const days = c.outage_period === "30_days" ? 30 : 0;
-    if (this._outCalc?.minute === minute && this._outCalc.days === days && this._outCalc.hist === this._outHist) return this._outCalc.data;
-    const { spans, from, unknown } = outSpans(this._outHist[id], id, now);
+    if (this._outCalc?.minute === minute && this._outCalc.days === days && this._outCalc.age === age && this._outCalc.hist === this._outHist) return this._outCalc.data;
+    const link = outSpans(this._outHist[id], id, now);
+    const { spans, from } = link;
+    const proofs = check ? this._outProven(check, age, tz) : null;
+    const { unknown, unproven } = proofs ? outProve(link, proofs, now) : link;
+    // Since when the availability can be told: the checks may be kept for less long than the link's states.
+    const kept = proofs?.length && from !== null ? Math.max(from, proofs[0].start) : from;
     // Boot instants: the boot sensor's history (dates, or seconds since boot), and the box's current uptime.
     const boots = (boot ? this._outHist[boot] || [] : []).map(outRow).map(({ at, state }) => {
       const n = Number(state);
@@ -817,9 +827,21 @@ export class InternetBoxBase extends HTMLElement {
       .slice(-3)
       .reverse()
       .map((s) => ({ ...s, cause: outCause(s, boots.filter(Number.isFinite), this._outFw || []) }));
-    const data = { spans, from, month: outMonth(spans, from, now, tz, unknown, days), year: outYear(spans, from, now, tz, unknown), last, down: spans.at(-1)?.open === true };
-    this._outCalc = { minute, days, hist: this._outHist, data };
+    const data = { spans, from, kept, month: outMonth(spans, from, now, tz, unknown, days, unproven), year: outYear(spans, from, now, tz, unknown, unproven), last, down: spans.at(-1)?.open === true };
+    this._outCalc = { minute, days, age, hist: this._outHist, data };
     return data;
+  }
+
+  // The periods the checks of `outage_check` prove the line up. The ones since the last answer are not read yet: the
+  // entity's state tells the last of them, and the time between is not held against the line before the next answer.
+  _outProven(check, age, tz) {
+    if (this._outRead?.hist !== this._outHist || this._outRead.age !== age) {
+      this._outRead = { hist: this._outHist, age, proofs: outProofs(this._outHist[check], tz, age) };
+    }
+    const { proofs } = this._outRead;
+    const live = this._s(check);
+    const last = proofs.length && live ? outProofs([live], tz, age)[0] : null;
+    return last ? outUnion([...proofs, { start: Math.min(last.start, this._outEnd - OUT_OVERLAP), end: last.end }]) : proofs;
   }
 
   // The banner's ground strip as the month of outages: a segment a day, today outlined.

@@ -125,4 +125,10 @@ export default {
   show_outage_coverage_helper: "Abaixo das falhas do mês, mesmo quando menos de 1 % do mês está sem dados",
   outage_entity: "Entidade de ligação para as falhas (opcional)",
   outage_entity_helper: "O seu histórico diz quando a internet esteve em baixo: sensor binário WAN ou de conectividade, rastreador do router… Vazia: encontrada sozinha",
+  outage_check: "Hora da última verificação bem-sucedida (opcional)",
+  outage_check_helper: "Para uma sonda que comunica a intervalos regulares: o sensor ou o input_datetime com a hora da última verificação bem-sucedida. Funciona com o tempo máximo abaixo",
+  outage_check_max_age: "Tempo máximo em que uma verificação prova a ligação (opcional)",
+  outage_check_max_age_helper: "Depois disso, o tempo online conta como desconhecido. Sem ele, as verificações não são usadas",
+  outage_unproven: "{1} sem verificação recente",
+  outage_never_checked: "Disponibilidade indeterminada: nenhuma verificação bem-sucedida de {1} no histórico deste período",
 };

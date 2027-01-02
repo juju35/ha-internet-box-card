@@ -127,4 +127,10 @@ export default {
   show_outage_coverage_helper: "Pod awariami miesiąca, nawet gdy bez danych jest mniej niż 1 % miesiąca",
   outage_entity: "Encja połączenia dla awarii (opcjonalnie)",
   outage_entity_helper: "Jej historia mówi, kiedy nie było internetu: czujnik binarny WAN lub łączności, tracker routera… Pusta: znajdowana sama",
+  outage_check: "Czas ostatniego udanego sprawdzenia (opcjonalnie)",
+  outage_check_helper: "Dla sondy raportującej w regularnych odstępach: czujnik lub input_datetime z czasem ostatniego udanego sprawdzenia. Działa razem z maksymalnym czasem poniżej",
+  outage_check_max_age: "Maksymalny czas, przez jaki sprawdzenie potwierdza połączenie (opcjonalnie)",
+  outage_check_max_age_helper: "Po jego upływie czas online liczy się jako nieznany. Bez niego sprawdzenia nie są używane",
+  outage_unproven: "{1} bez niedawnego sprawdzenia",
+  outage_never_checked: "Dostępność nieokreślona: brak udanego sprawdzenia {1} w historii tego okresu",
 };

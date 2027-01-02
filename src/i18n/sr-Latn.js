@@ -126,4 +126,10 @@ export default {
   show_outage_coverage_helper: "Ispod prekida u mesecu, i kada je manje od 1 % meseca bez podataka",
   outage_entity: "Entitet veze za prekide (opciono)",
   outage_entity_helper: "Njegova istorija pokazuje kada internet nije radio: binarni senzor WAN-a ili povezivosti, praćenje rutera… Prazno: pronalazi se sam",
+  outage_check: "Vreme poslednje uspešne provere (opciono)",
+  outage_check_helper: "Za sondu koja javlja u redovnim razmacima: senzor ili input_datetime sa vremenom poslednje uspešne provere. Radi zajedno sa najdužim vremenom ispod",
+  outage_check_max_age: "Najduže vreme za koje provera dokazuje vezu (opciono)",
+  outage_check_max_age_helper: "Posle toga se vreme na mreži računa kao nepoznato. Bez njega se provere ne koriste",
+  outage_unproven: "{1} bez skorašnje provere",
+  outage_never_checked: "Dostupnost neodređena: nema uspešne provere {1} u istoriji ovog perioda",
 };

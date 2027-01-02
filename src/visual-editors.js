@@ -54,6 +54,13 @@ export class InternetBoxEditorBase extends HTMLElement {
       ...(this.constructor.toggles.includes("show_outages")
         ? [{ name: "outage_period", selector: { select: { mode: "dropdown", options: ["month", "30_days"].map((value) => ({ value, label: tr(`outage_period_${value}`) })) } } }]
         : []),
+      // The probe's last successful check, and how long it proves the line up: both are needed.
+      ...(this.constructor.toggles.includes("show_outages")
+        ? [
+            { name: "outage_check", selector: { entity: { filter: [{ domain: "sensor", device_class: "timestamp" }, { domain: "input_datetime" }] } } },
+            { name: "outage_check_max_age", selector: { number: { min: 1, step: 1, mode: "box", unit_of_measurement: "s" } } },
+          ]
+        : []),
       {
         type: "grid",
         name: "",

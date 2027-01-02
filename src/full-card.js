@@ -95,7 +95,7 @@ export const FULL_STYLE = `
   .cal .nodata, .legend .nodata { background: repeating-linear-gradient(135deg, #e3e6eb 0 3px, #eef1f6 3px 6px); }
   .cal .nodata { color: #9aa1ad; }
   .kept { margin-top: 4px; font-size: 11px; color: var(--secondary-text-color); opacity: .8; }
-  .known { margin: 6px 2px 0; font-size: 11px; color: var(--secondary-text-color); }
+  .known { margin: 6px 2px 0; font-size: 11px; overflow-wrap: anywhere; color: var(--secondary-text-color); }
   .outs .row { gap: 10px; padding: 7px 2px; border-bottom: 1px solid color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
   .outs .row.crit { --c: #cc3b3b; } .outs .row.warn { --c: #c27400; }
   .outs .badge { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 16%, transparent); }
@@ -282,22 +282,29 @@ export class InternetBoxCard extends InternetBoxBase {
     const monthName = rolling ? `${date(m.start)} – ${date(m.days[m.today].start)}` : fmt({ month: "long" }, m.start);
     const avail = m.availability === null ? "" : m.availability >= 0.99 ? "ok" : m.availability >= 0.95 ? "warn" : "crit";
     // The state of the link never known this month: nothing can be said of its outages.
-    const never = !m.known && m.unknown > 0;
-    const tiles = `<div class="out-tiles">${tile(this._t("availability"), never ? this._t("outage_undetermined") : pct(m.availability), monthName, avail)}${tile(this._t("outages"), never ? "—" : String(m.count), rolling && m.down ? this._t("outage_total").replace("{1}", min(m.down)) : "")}${tile(
+    // Or said up, without a successful check to prove it (`outage_check`).
+    const unchecked = m.availability === null && m.days.some((d) => d.unproven);
+    const never = unchecked || (!m.known && m.unknown > 0);
+    const check = this._config.outage_check;
+    const tiles = `<div class="out-tiles">${tile(this._t("availability"), never ? this._t("outage_undetermined") : pct(m.availability), monthName, avail)}${tile(this._t("outages"), never && !m.count ? "—" : String(m.count), rolling && m.down ? this._t("outage_total").replace("{1}", min(m.down)) : "")}${tile(
       this._t("longest"),
       longest ? dur(longest) : "—",
       longest ? fmt({ day: "numeric", month: "short" }, longest.start) : "",
       longest ? sev(longest.end - longest.start) : ""
     )}</div>`;
     // The time without a state, once it counts (a restart of Home Assistant does not), or always when asked for.
-    const gap = never
-      ? this._t(rolling ? "outage_never_known_30" : "outage_never_known")
-      : m.known && (this._config.show_outage_coverage === true || m.unknown >= OUT_GAP * (m.known + m.unknown))
-        ? this._t("outage_known").replace("{1}", pct(m.availability)).replace("{2}", min(m.known)).replace("{3}", m.unknown ? min(m.unknown) : fmtUptime(0, this._hass, this._config))
-        : "";
+    const gap = unchecked
+      ? this._t("outage_never_checked").replace("{1}", () => this._s(check)?.attributes?.friendly_name || check)
+      : never
+        ? this._t(rolling ? "outage_never_known_30" : "outage_never_known")
+        : m.known && (this._config.show_outage_coverage === true || m.unknown >= OUT_GAP * (m.known + m.unknown))
+          ? this._t("outage_known").replace("{1}", pct(m.availability)).replace("{2}", min(m.known)).replace("{3}", m.unknown ? min(m.unknown) : fmtUptime(0, this._hass, this._config))
+          : "";
     const known = gap ? `<div class="known">${esc(gap)}</div>` : "";
+    // A day's detail: its time down, and its time online without a recent enough check.
+    const day = (d) => [d.down ? min(d.down) : "", d.unproven >= 60000 ? this._t("outage_unproven").replace("{1}", min(d.unproven)) : ""].filter(Boolean).join(" · ");
     const cal = `<div class="out-sub">${esc(monthName)}</div><div class="cal" role="img" aria-label="${esc(`${this._t("outages")} · ${monthName}`)}">${m.days
-      .map((d, i) => `<span class="${out.down && i === m.today ? "long" : d.level}" title="${esc(d.down ? min(d.down) : "")}">${d.d}</span>`)
+      .map((d, i) => `<span class="${out.down && i === m.today ? "long" : d.level}" title="${esc(day(d))}">${d.d}</span>`)
       .join("")}</div>`;
     // The legend: none, under 5 min, under 30 min, longer (and "no data" when the history starts within the month).
     const keys = [
@@ -310,8 +317,8 @@ export class InternetBoxCard extends InternetBoxBase {
     const legend = `<div class="legend">${keys.map(([k, v]) => `<span><i class="${k}"></i>${esc(v)}</span>`).join("")}</div>`;
     // Days the recorder no longer keeps: greyed, and how long it keeps the history.
     const kept =
-      out.from >= out.year.months[1].start
-        ? `<div class="kept">${esc(this._t("history_kept"))} ${esc(this._outDays(Math.max(1, Math.round((Date.now() - out.from) / 864e5))))}</div>`
+      out.kept >= out.year.months[1].start
+        ? `<div class="kept">${esc(this._t("history_kept"))} ${esc(this._outDays(Math.max(1, Math.round((Date.now() - out.kept) / 864e5))))}</div>`
         : "";
     // A line cut says which line went down (the kind of connection the card knows).
     const lineKey = { fibre: "cause_fibre", dsl: "cause_dsl", cable: "cause_cable", mobile: "cause_mobile", satellite: "cause_satellite" }[lineOf(this._linkType(box))] || "cause_line";

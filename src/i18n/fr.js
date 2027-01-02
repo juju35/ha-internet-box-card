@@ -125,4 +125,10 @@ export default {
   show_outage_coverage_helper: "Sous les coupures du mois, même quand moins de 1 % du mois est sans donnée",
   outage_entity: "Entité de connexion pour les coupures (facultatif)",
   outage_entity_helper: "Son historique dit quand internet était coupé : capteur binaire WAN ou de connectivité, tracker du routeur… Trouvée seule si vide",
+  outage_check: "Heure du dernier contrôle réussi (facultatif)",
+  outage_check_helper: "Pour une sonde qui publie à intervalle régulier : le capteur ou l'input_datetime qui donne l'heure de son dernier contrôle réussi. Va avec le délai maximal ci-dessous",
+  outage_check_max_age: "Délai maximal pendant lequel un contrôle prouve la connexion (facultatif)",
+  outage_check_max_age_helper: "Au-delà, le temps en ligne compte comme inconnu. Sans ce délai, les contrôles ne sont pas utilisés",
+  outage_unproven: "{1} sans contrôle récent",
+  outage_never_checked: "Disponibilité indéterminée : aucun contrôle réussi de {1} dans l'historique de cette période",
 };

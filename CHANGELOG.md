@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.17.0 - 2027-01-02
+
+### Features
+- **Checks of a probe**: for a probe that reports at regular intervals, `outage_check` (the entity that gives the time of its last successful check) and `outage_check_max_age` (how long, in seconds, a check proves the line up). Past that time, a line said to be up is unknown: left out of the availability and of the time known, and told on its day of the calendar; the outages stay outages. Off by default, also in the visual editor (#169).
+
 ## 3.16.0 - 2027-01-02
 
 ### Features
