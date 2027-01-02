@@ -175,8 +175,20 @@ export const outVersions = (rows) => {
 /** The instants a firmware version changed: every version but the first one known. */
 export const outUpdates = (versions) => versions.slice(1).map((v) => v.at);
 
-// Time of the periods (outages, or unknown ones) within [a, b).
-const outWithin = (spans, a, b) => (b <= a ? 0 : spans.reduce((n, s) => n + Math.max(0, Math.min(s.end, b) - Math.max(s.start, a)), 0));
+// Time of the periods (outages, or unknown ones) within [a, b). They are in time order and apart: the first one that ends
+// after `a` is looked up, a probe can leave thousands of them.
+const outWithin = (spans, a, b) => {
+  if (b <= a) return 0;
+  let i = 0;
+  for (let top = spans.length; i < top; ) {
+    const mid = (i + top) >> 1;
+    if (spans[mid].end > a) top = mid;
+    else i = mid + 1;
+  }
+  let n = 0;
+  for (; i < spans.length && spans[i].start < b; i++) n += Math.min(spans[i].end, b) - Math.max(spans[i].start, a);
+  return n;
+};
 
 // Time known to be down within [a, b): the outages, less the periods without a value within them.
 const outDownKnown = (spans, unknown, a, b) =>
