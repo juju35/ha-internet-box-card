@@ -124,4 +124,10 @@ export default {
   show_outage_coverage_helper: "A havi kiesések alatt, akkor is, ha a hónap kevesebb mint 1 %-a adat nélküli",
   outage_entity: "Kapcsolati entitás a kiesésekhez (nem kötelező)",
   outage_entity_helper: "Előzménye mutatja, mikor nem volt internet: WAN- vagy kapcsolati bináris érzékelő, router-követő… Üresen: magától megtalálja",
+  outage_check: "Az utolsó sikeres ellenőrzés ideje (nem kötelező)",
+  outage_check_helper: "Rendszeres időközönként jelentő szondához: az érzékelő vagy input_datetime, amely az utolsó sikeres ellenőrzés idejét adja. Az alábbi leghosszabb idővel együtt működik",
+  outage_check_max_age: "Leghosszabb idő, ameddig egy ellenőrzés igazolja a kapcsolatot (nem kötelező)",
+  outage_check_max_age_helper: "Ezen túl az online idő ismeretlennek számít. Nélküle az ellenőrzések nem számítanak",
+  outage_unproven: "{1} friss ellenőrzés nélkül",
+  outage_never_checked: "A rendelkezésre állás nem ismert: ennek az időszaknak az előzményeiben nincs sikeres ellenőrzés ({1})",
 };

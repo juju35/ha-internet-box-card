@@ -124,4 +124,10 @@ export default {
   show_outage_coverage_helper: "Onder de storingen van de maand, ook als minder dan 1 % van de maand zonder gegevens is",
   outage_entity: "Verbindingsentiteit voor de storingen (optioneel)",
   outage_entity_helper: "De geschiedenis ervan toont wanneer internet uitviel: WAN- of connectiviteitssensor, routertracker… Leeg: vanzelf gevonden",
+  outage_check: "Tijd van de laatste geslaagde controle (optioneel)",
+  outage_check_helper: "Voor een sonde die met vaste tussenpozen meldt: de sensor of input_datetime met de tijd van de laatste geslaagde controle. Werkt samen met de maximale tijd hieronder",
+  outage_check_max_age: "Maximale tijd dat een controle de verbinding bewijst (optioneel)",
+  outage_check_max_age_helper: "Daarna telt de tijd online als onbekend. Zonder deze tijd worden de controles niet gebruikt",
+  outage_unproven: "{1} zonder recente controle",
+  outage_never_checked: "Beschikbaarheid onbepaald: geen geslaagde controle van {1} in de geschiedenis van deze periode",
 };

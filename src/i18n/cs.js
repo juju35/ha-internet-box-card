@@ -126,4 +126,10 @@ export default {
   show_outage_coverage_helper: "Pod výpadky měsíce, i když je bez dat méně než 1 % měsíce",
   outage_entity: "Entita připojení pro výpadky (volitelné)",
   outage_entity_helper: "Její historie ukazuje, kdy internet nešel: binární senzor WAN nebo připojení, sledování routeru… Prázdné: najde se sama",
+  outage_check: "Čas poslední úspěšné kontroly (volitelné)",
+  outage_check_helper: "Pro sondu, která hlásí v pravidelných intervalech: senzor nebo input_datetime s časem její poslední úspěšné kontroly. Funguje spolu s nejdelší dobou níže",
+  outage_check_max_age: "Nejdelší doba, po kterou kontrola dokazuje připojení (volitelné)",
+  outage_check_max_age_helper: "Poté se čas online počítá jako neznámý. Bez ní se kontroly nepoužívají",
+  outage_unproven: "{1} bez nedávné kontroly",
+  outage_never_checked: "Dostupnost neurčená: žádná úspěšná kontrola {1} v historii tohoto období",
 };

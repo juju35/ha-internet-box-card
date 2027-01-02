@@ -125,4 +125,10 @@ export default {
   show_outage_coverage_helper: "Under månadens avbrott, även när mindre än 1 % av månaden saknar data",
   outage_entity: "Anslutningsentitet för avbrott (valfri)",
   outage_entity_helper: "Dess historik visar när internet låg nere: WAN- eller anslutningssensor, routerns spårare… Tom: hittas automatiskt",
+  outage_check: "Tid för senaste lyckade kontroll (valfri)",
+  outage_check_helper: "För en sond som rapporterar med jämna mellanrum: sensorn eller input_datetime med tiden för dess senaste lyckade kontroll. Fungerar tillsammans med den längsta tiden nedan",
+  outage_check_max_age: "Längsta tid som en kontroll bevisar anslutningen (valfri)",
+  outage_check_max_age_helper: "Därefter räknas tiden online som okänd. Utan den används inte kontrollerna",
+  outage_unproven: "{1} utan en färsk kontroll",
+  outage_never_checked: "Tillgänglighet obestämd: ingen lyckad kontroll av {1} i historiken för denna period",
 };

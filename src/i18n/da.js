@@ -125,4 +125,10 @@ export default {
   show_outage_coverage_helper: "Under månedens udfald, også når under 1 % af måneden er uden data",
   outage_entity: "Forbindelsesentitet for udfald (valgfri)",
   outage_entity_helper: "Dens historik viser, hvornår internettet var nede: WAN- eller forbindelsessensor, routerens tracker… Tom: findes automatisk",
+  outage_check: "Tidspunkt for seneste vellykkede kontrol (valgfri)",
+  outage_check_helper: "Til en sonde, der melder med faste mellemrum: sensoren eller input_datetime med tidspunktet for dens seneste vellykkede kontrol. Virker sammen med den maksimale tid nedenfor",
+  outage_check_max_age: "Maksimal tid, en kontrol beviser forbindelsen (valgfri)",
+  outage_check_max_age_helper: "Derefter tæller tiden online som ukendt. Uden den bruges kontrollerne ikke",
+  outage_unproven: "{1} uden nylig kontrol",
+  outage_never_checked: "Tilgængelighed ubestemt: ingen vellykket kontrol af {1} i historikken for denne periode",
 };

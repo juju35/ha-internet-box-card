@@ -224,6 +224,9 @@ show_storage: true
 show_services: true
 show_outages: true
 outage_entity: binary_sensor.livebox_wan_status
+# A probe that reports at regular intervals: its last successful check proves the line up for 15 minutes
+outage_check: sensor.probe_last_success
+outage_check_max_age: 900
 temp_warning: 70
 temp_critical: 85
 disk_warning: 80
@@ -276,6 +279,8 @@ language: fr
 | `show_outage_coverage` | both | `false` | With `show_outages`: always tells what the availability of the month covers, e.g. *100.00 % over 29 d 23 h known · 1 h 0 min without data*. By default, the line only comes when 1 % of the month or more is without data. The time without data is never counted as an outage |
 | `outage_period` | both | `month` | With `show_outages`: `month`, the calendar month; `30_days`, today and the 29 days before it, for the availability, the outages (with their total time), the longest one, the calendar, what it covers and the banner's strip. The twelve months do not change |
 | `outage_entity` | both | Status pill's entity | Entity whose history tells the outages: a WAN or connectivity `binary_sensor`, the router's `device_tracker`, or a status `sensor` (`online` / `offline`) |
+| `outage_check` | both | — | With `show_outages` and `outage_check_max_age`: entity whose state is the time of the probe's last successful check, a timestamp `sensor` or an `input_datetime` with a date and a time (see [Checks at regular intervals](#checks-at-regular-intervals)) |
+| `outage_check_max_age` | both | — | Longest time, in seconds, a successful check proves the line up. Without it, `outage_check` changes nothing |
 | `show_system` | both | `true` | Temperatures and fans (hottest temperature on the mini card) |
 | `show_storage` | both | `true` | Disk partitions and RAID status |
 | `show_speedtest` | both | `true` | The last speed test in the network section (download, upload and ping, in the rate unit chosen; its time on hover), with a button that runs a new one: Speedtest.net's and Fast.com's sensors are refreshed (their integration runs a test), another speed test's needs `entities.speedtest.run`; its icon turns until the new results, 3 minutes at most: the [Speedtest.net](https://www.home-assistant.io/integrations/speedtestdotnet/) integration's, else [Fast.com](https://www.home-assistant.io/integrations/fastdotcom/)'s (download only), or the sensors of `entities.speedtest` |
@@ -298,7 +303,25 @@ recorder:
   purge_keep_days: 400
 ```
 
-or only for the entities the outages need (the link entity, the box's boot sensor or tracker, its `update` entity), with an automation that runs `recorder.purge_entities` on the others, or by excluding the noisy entities from the recorder (`recorder: exclude:`).
+or only for the entities the outages need (the link entity, the box's boot sensor or tracker, its `update` entity, the one of `outage_check`), with an automation that runs `recorder.purge_entities` on the others, or by excluding the noisy entities from the recorder (`recorder: exclude:`).
+
+### Checks at regular intervals
+
+A probe that says "connected" at 8:00, then at 12:00, without any report in between, does not prove four hours online. If yours also gives the time of its last successful check, the card can leave the time without proof out of the availability:
+
+```yaml
+type: custom:internet-box-card
+show_outages: true
+outage_entity: binary_sensor.probe_wan
+outage_check: sensor.probe_last_success
+outage_check_max_age: 900 # seconds
+```
+
+- The time the link entity says is up, more than `outage_check_max_age` after the last successful check, is unknown: left out of the availability and of the time known, and told on its day of the calendar (hover it: *2 h 15 min without a recent check*). It is never counted as an outage.
+- The outages are still those of the link entity: they stay in the calendar, the count and the list, checked or not.
+- Before the first check in the history, everything is unknown, and the outages of that time do not weigh on the availability. Without any successful check in the period, the availability is *Undetermined* and the card names the entity.
+- **Only for probes that report at regular intervals**, with a time that moves on at each successful check: leave both options out for an entity that is only written when its state changes. Take a maximum somewhat longer than the interval of the probe (e.g. 900 for a check every 10 minutes), or each late report leaves a gap.
+- The checks are read from the recorder, like the outages: the entity must be recorded, and its history goes no further back than the recorder keeps it (see [Keeping the outages history](#keeping-the-outages-history)). A check every minute kept for a year is half a million states to read: prefer a longer interval, or a shorter history.
 
 ### Sensors of your choice
 

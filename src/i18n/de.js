@@ -124,4 +124,10 @@ export default {
   show_outage_coverage_helper: "Unter den Ausfällen des Monats, auch wenn weniger als 1 % des Monats ohne Daten ist",
   outage_entity: "Verbindungsentität für die Ausfälle (optional)",
   outage_entity_helper: "Ihr Verlauf zeigt, wann das Internet ausgefallen war: WAN- oder Konnektivitäts-Binärsensor, Router-Tracker… Leer: automatisch gefunden",
+  outage_check: "Zeit der letzten erfolgreichen Prüfung (optional)",
+  outage_check_helper: "Für eine Sonde, die regelmäßig meldet: der Sensor oder input_datetime mit der Zeit ihrer letzten erfolgreichen Prüfung. Gilt zusammen mit der Höchstdauer unten",
+  outage_check_max_age: "Höchstdauer, für die eine Prüfung die Verbindung belegt (optional)",
+  outage_check_max_age_helper: "Danach zählt die Online-Zeit als unbekannt. Ohne Höchstdauer werden die Prüfungen nicht verwendet",
+  outage_unproven: "{1} ohne aktuelle Prüfung",
+  outage_never_checked: "Verfügbarkeit unbestimmt: keine erfolgreiche Prüfung von {1} im Verlauf dieses Zeitraums",
 };

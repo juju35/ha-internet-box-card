@@ -928,6 +928,27 @@ test("illustrated header: both editors offer it and its day / night theme, left 
   }
 });
 
+test("both editors offer the check of the outages and its longest time, left out of the YAML when empty (#169)", () => {
+  const { InternetBoxCardEditor, InternetBoxMiniCardEditor } = load("internet-box-card.js", ["InternetBoxCardEditor", "InternetBoxMiniCardEditor"]);
+  for (const Editor of [InternetBoxCardEditor, InternetBoxMiniCardEditor]) {
+    const ed = new Editor();
+    ed.appendChild = () => {};
+    const emitted = [];
+    ed.dispatchEvent = (ev) => emitted.push(ev.detail.config);
+    ed.setConfig({ box: "router" });
+    ed.hass = { states: baseStates(), entities, devices, language: "en" };
+    const field = (name) => ed._form.schema.find((f) => f.name === name);
+    assert.ok(field("outage_check").selector.entity);
+    assert.equal(field("outage_check_max_age").selector.number.unit_of_measurement, "s");
+    assert.equal("outage_check_max_age" in ed._form.data, false);
+    const pick = (value) => ed._form.listeners["value-changed"]({ stopPropagation() {}, detail: { value: { ...ed._form.data, ...value } } });
+    pick({ outage_check: "sensor.probe", outage_check_max_age: 900 });
+    assert.deepEqual([emitted.at(-1).outage_check, emitted.at(-1).outage_check_max_age], ["sensor.probe", 900]);
+    pick({ outage_check: "", outage_check_max_age: undefined });
+    assert.equal("outage_check" in emitted.at(-1) || "outage_check_max_age" in emitted.at(-1), false);
+  }
+});
+
 test("mini editor: the full card's sections it shows unfolded; the form data kept across state changes", () => {
   const { InternetBoxMiniCardEditor } = load("internet-box-card.js", ["InternetBoxMiniCardEditor"]);
   const ed = new InternetBoxMiniCardEditor();

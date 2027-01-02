@@ -125,4 +125,10 @@ export default {
   show_outage_coverage_helper: "Bajo los cortes del mes, aunque menos del 1 % del mes esté sin datos",
   outage_entity: "Entidad de conexión para los cortes (opcional)",
   outage_entity_helper: "Su historial indica cuándo cayó internet: sensor binario WAN o de conectividad, rastreador del router… Vacío: se detecta solo",
+  outage_check: "Hora de la última comprobación correcta (opcional)",
+  outage_check_helper: "Para una sonda que informa a intervalos regulares: el sensor o el input_datetime con la hora de su última comprobación correcta. Funciona junto con el tiempo máximo de abajo",
+  outage_check_max_age: "Tiempo máximo en que una comprobación demuestra la conexión (opcional)",
+  outage_check_max_age_helper: "Pasado ese tiempo, el tiempo en línea cuenta como desconocido. Sin él, las comprobaciones no se usan",
+  outage_unproven: "{1} sin comprobación reciente",
+  outage_never_checked: "Disponibilidad indeterminada: ninguna comprobación correcta de {1} en el historial de este periodo",
 };

@@ -86,6 +86,64 @@ export const outSpans = (rows, id, now) => {
   return { spans, from: list.length ? list[0].at : null, unknown };
 };
 
+const OUT_DATE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
+const OUT_NAIVE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
+
+// Periods in time order, the overlapping ones joined.
+export const outUnion = (periods) => {
+  const out = [];
+  for (const p of [...periods].sort((a, b) => a.start - b.start)) {
+    const top = out.at(-1);
+    if (top && p.start <= top.end) top.end = Math.max(top.end, p.end);
+    else out.push({ start: p.start, end: p.end });
+  }
+  return out;
+};
+
+/** The seconds of `outage_check_max_age` in ms, 0 without a usable number: the checks are then not looked at. */
+export const outAge = (v) => {
+  const n = typeof v === "number" || typeof v === "string" ? Number(v) : 0;
+  return Number.isFinite(n) && n > 0 ? n * 1000 : 0;
+};
+
+/** The periods the successful checks prove the line up, `age` ms from each, from the history of an entity whose state is
+ *  the time of the last one (`outage_check`). That time counts, not the one it was written at, which it can't be after; a
+ *  state that is no date with a time proves nothing. */
+export const outProofs = (rows, tz, age) => {
+  // A date without an offset (input_datetime) is in Home Assistant's time zone, looked up once an hour of history.
+  const hours = new Map();
+  const naive = (s) => {
+    const hour = s.slice(0, 13);
+    if (!hours.has(hour)) hours.set(hour, parseDate(`${hour}:00`, tz));
+    return hours.get(hour) + Date.parse(`${s}Z`) - Date.parse(`${hour}:00Z`);
+  };
+  const out = [];
+  for (const r of rows || []) {
+    const { at, state } = outRow(r);
+    if (!OUT_DATE.test(state)) continue;
+    const s = state.replace(" ", "T");
+    const start = Math.min(at, OUT_NAIVE.test(s) ? naive(s) : Date.parse(s));
+    if (Number.isFinite(start)) out.push({ start, end: start + age });
+  }
+  return outUnion(out);
+};
+
+/** What the checks (`proofs`) leave of the time online: `unproven`, the periods the link entity says are up without a
+ *  recent enough check, and the `unknown` periods with them. Before the first check known, no time online can be proven:
+ *  that whole time is unknown, or its outages alone would make the availability; they stay in the outages. */
+export const outProve = ({ spans, from, unknown }, proofs, now) => {
+  if (from === null) return { unknown, unproven: [] };
+  const unproven = [];
+  let at = from;
+  for (const p of outUnion([...spans, ...unknown, ...proofs, { start: now, end: now }])) {
+    if (p.start > at) unproven.push({ start: at, end: Math.min(p.start, now) });
+    at = Math.max(at, p.end);
+    if (at >= now) break;
+  }
+  const first = proofs.length ? Math.min(proofs[0].start, now) : now;
+  return { unknown: outUnion([...unknown, ...unproven, ...(first > from ? [{ start: from, end: first }] : [])]), unproven };
+};
+
 /** A history with what came since `since` added: the recorder's answer starts with the state at that instant, known
  *  already. */
 export const outMerge = (rows, more, since) => [...(rows || []).filter((r) => outRow(r).at <= since), ...(more || []).filter((r) => outRow(r).at > since + 1)];
@@ -131,11 +189,16 @@ const outKnown = (from, unknown, a, b) => {
   return Math.max(0, b - start - outWithin(unknown, start, b));
 };
 
+// The availability over the time known, null when nothing is: nor when outages are all that is known, the whole time online
+// being without a recent check (`unproven`), which would read as a line down all along.
+const outShare = (known, down, unproven) => (!known || (unproven && down >= known) ? null : Math.max(0, 1 - down / known));
+
 /** The month of `now` day by day: each day's time down and its level (none, tiny, short, long, future, nodata), the
  *  month's availability (over the time the state of the link is known), its outages, the longest one, and today's
  *  index, and the time known and unknown since the history starts. A day without any known state has no data.
- *  `last`: that many days up to today in place of the month. */
-export const outMonth = (spans, from, now, tz, unknown = [], last = 0) => {
+ *  `last`: that many days up to today in place of the month. `unproven`: the periods online without a recent check, told
+ *  day by day. */
+export const outMonth = (spans, from, now, tz, unknown = [], last = 0, unproven = []) => {
   const p = outParts(now, tz);
   const first = last ? p.d - last + 1 : 1;
   const days = [];
@@ -147,13 +210,13 @@ export const outMonth = (spans, from, now, tz, unknown = [], last = 0) => {
     const down = outWithin(spans, start, Math.min(end, now));
     let level = "none";
     if (start > now) level = "future";
-    else if (!outKnown(from, unknown, start, Math.min(end, now)) && start < now) level = "nodata";
+    else if (!down && !outKnown(from, unknown, start, Math.min(end, now)) && start < now) level = "nodata";
     else if (down > 0) {
       // The day's level is its longest outage: under 5 min, under 30 min, longer.
       const top = Math.max(...spans.filter((s) => s.start < end && s.end > start).map((s) => s.end - s.start));
       level = top >= OUT_SHORT ? "long" : top >= OUT_TINY ? "short" : "tiny";
     }
-    days.push({ d: own.d, start, down, level });
+    days.push({ d: own.d, start, down, level, unproven: outWithin(unproven, start, Math.min(end, now)) });
   }
   const start = days[0].start;
   const end = last ? outWall(p.y, p.mo, p.d + 1, tz) : outWall(p.y, p.mo + 1, 1, tz);
@@ -161,12 +224,12 @@ export const outMonth = (spans, from, now, tz, unknown = [], last = 0) => {
   const down = outDownKnown(spans, unknown, start, now);
   const inMonth = spans.filter((s) => s.end > start && s.start < end);
   const longest = inMonth.reduce((a, s) => (!a || s.end - s.start > a.end - a.start ? s : a), null);
-  return { days, today: last ? last - 1 : p.d - 1, down: outWithin(spans, start, now), availability: seen ? Math.max(0, 1 - down / seen) : null, count: inMonth.length, longest, start, known: seen, unknown: outWithin(unknown, start, now) };
+  return { days, today: last ? last - 1 : p.d - 1, down: outWithin(spans, start, now), availability: outShare(seen, down, outWithin(unproven, start, now)), count: inMonth.length, longest, start, known: seen, unknown: outWithin(unknown, start, now) };
 };
 
-/** The last twelve months, this one last: the time down in each and whether the state of the link is known at some
- *  point of it, and the availability over the whole time it is known. */
-export const outYear = (spans, from, now, tz, unknown = []) => {
+/** The last twelve months, this one last: the time down in each and whether the state of the link is known (or an outage
+ *  is) at some point of it, and the availability over the whole time it is known. */
+export const outYear = (spans, from, now, tz, unknown = [], unproven = []) => {
   const p = outParts(now, tz);
   const months = [];
   let seen = 0;
@@ -175,15 +238,15 @@ export const outYear = (spans, from, now, tz, unknown = []) => {
     const start = outWall(p.y, p.mo - k, 1, tz);
     const end = Math.min(now, outWall(p.y, p.mo - k + 1, 1, tz));
     const known = outKnown(from, unknown, start, end);
-    const covered = known > 0;
-    const d = covered ? outWithin(spans, start, end) : 0;
+    const d = outWithin(spans, start, end);
+    const covered = known > 0 || d > 0;
     if (covered) {
       seen += known;
       down += outDownKnown(spans, unknown, start, end);
     }
     months.push({ start, down: d, covered });
   }
-  return { months, availability: seen ? Math.max(0, 1 - down / seen) : null };
+  return { months, availability: outShare(seen, down, outWithin(unproven, months[0].start, now)) };
 };
 
 /** Start of the history asked for: the first day of the month eleven months ago. */
