@@ -65,7 +65,7 @@ Entities are **discovered automatically**, you don't have to pick them one by on
 - The last speed test of the [Speedtest.net](https://www.home-assistant.io/integrations/speedtestdotnet/) or [Fast.com](https://www.home-assistant.io/integrations/fastdotcom/) integration (download, upload, ping) next to the uptime, found automatically, or of another speed test (LibreSpeed…) set in `entities`, with a button that runs a new test (its icon turns while it runs)
 - Sensors of your choice for the box's values and the speed test, in YAML or in the visual editor
 - Download / upload rates, in bytes (kB/s, MB/s) or bits (kb/s, Mb/s), with their last 24 hours drawn behind each tile, on the full card and the mini card (recorder statistics)
-- Internet outages history (`show_outages`): the availability of the month, its number of outages and the longest one, a calendar of the month (a tile a day: green without outage, amber under 5 min, orange under 30 min, red longer), the last three outages (date, length, a line cut or a restart of the box) and a foldable **Downtime · 12 months** section (a bar a month and the availability over the year), from the recorder history of the internet link; the banner's ground strip becomes the month (a segment a day, today outlined), and during an outage the pill reads "Offline · 12 min" and the subtitle "Outage since 21:12"
+- Internet outages history (`show_outages`): the availability of the month, its number of outages and the longest one, a calendar of the month (a tile a day: green without outage, amber under 5 min, orange under 30 min, red longer; a tap on a day opens its 24 hours, with the time and the length of each outage), the last three outages (date, length, a line cut or a restart of the box) and a foldable **Downtime · 12 months** section (a bar a month and the availability over the year), from the recorder history of the internet link; the banner's ground strip becomes the month (a segment a day, today outlined), and during an outage the pill reads "Offline · 12 min" and the subtitle "Outage since 21:12"
 - Temperature gauges and fans speed
 - Storage: free space of the disk partitions and RAID status
 - Services: Wi-Fi state, missed calls and connected devices (the mini card footer always shows the missed calls, orange when there are some)
@@ -317,7 +317,7 @@ outage_check: sensor.probe_last_success
 outage_check_max_age: 900 # seconds
 ```
 
-- The time the link entity says is up, more than `outage_check_max_age` after the last successful check, is unknown: left out of the availability and of the time known, and told on its day of the calendar (hover it: *2 h 15 min without a recent check*). It is never counted as an outage.
+- The time the link entity says is up, more than `outage_check_max_age` after the last successful check, is unknown: left out of the availability and of the time known, and told on its day of the calendar: a hatched strip, and the hours in the detail a tap on the day opens. It is never counted as an outage.
 - The outages are still those of the link entity: they stay in the calendar, the count and the list, checked or not.
 - Before the first check in the history, everything is unknown, and the outages of that time do not weigh on the availability. Without any successful check in the period, the availability is *Undetermined* and the card names the entity.
 - **Only for probes that report at regular intervals**, with a time that moves on at each successful check: leave both options out for an entity that is only written when its state changes. Take a maximum somewhat longer than the interval of the probe (e.g. 900 for a check every 10 minutes), or each late report leaves a gap.
@@ -484,13 +484,14 @@ The full card with what each integration exposes, by country: the Freebox shows 
 
 ### Outages history
 
-With `show_outages: true`: the month as a calendar, the last outages and the twelve months folded (first row), then unfolded (second row); the third row is the last 30 days (`outage_period: 30_days`), the fourth the banner during an outage, the fibre cut and today red on the month strip.
+With `show_outages: true`: the month as a calendar, the last outages and the twelve months folded (first row), then unfolded (second row); the third row is the last 30 days (`outage_period: 30_days`), the fourth a day opened in the calendar, with the checks of a probe (`outage_check`), the fifth the banner during an outage, the fibre cut and today red on the month strip.
 
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-outages.png" alt="outages history" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-outages-dark.png" alt="outages history, dark theme" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-outages-months.png" alt="outages history, twelve months unfolded" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-outages-months-dark.png" alt="outages history, twelve months unfolded, dark theme" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-outages-30-days.png" alt="outages of the last 30 days" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-outages-30-days-dark.png" alt="outages of the last 30 days, dark theme" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-outages-day.png" alt="a day opened in the outages calendar" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-outages-day-dark.png" alt="a day opened in the outages calendar, dark theme" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-outage-now.png" alt="banner during an outage" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-internet-box-card/main/screenshots/card-outage-now-dark.png" alt="banner during an outage, dark theme" width="400"> |
 
 ### Mini card

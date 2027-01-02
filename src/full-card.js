@@ -2,9 +2,9 @@
 // Full card
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
-import { esc, fmtRate, fmtUptime, lineOf, noValue, num, numLang, svgIcon, temperature, toBps } from "./helpers.js";
+import { esc, fmtRate, fmtUptime, lineOf, noValue, num, numLang, svgIcon, temperature, toBps, tzOffset } from "./helpers.js";
 import { boxFor, brandOf, discoverSpeedtest, listBoxes, partitionLabel, shortName } from "./entity-discovery.js";
-import { OUT_GAP, OUT_SHORT, OUT_TINY } from "./outages.js";
+import { OUT_GAP, OUT_SHORT, OUT_TINY, outDay, outUnion } from "./outages.js";
 import { BANNER_STYLE, BASE_STYLE, InternetBoxBase, watchOutside } from "./shared-styles.js";
 
 export const ring = (pct) => {
@@ -85,7 +85,15 @@ export const FULL_STYLE = `
   .out-sub { margin: 14px 2px 8px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--secondary-text-color); }
   /* The month: a pastel tile a day, the same in both themes (the mock-up's palette). */
   .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-  .cal span { height: 22px; border-radius: 5px; display: grid; place-items: center; font-size: 10px; color: #5d6472; background: #eef1f6; }
+  /* 36 px high: a day with something to tell is a button, for a finger too. */
+  .cal > * { height: 36px; border-radius: 6px; display: grid; place-items: center; font-size: 12px; color: #37404d; background: #eef1f6; }
+  .cal button { position: relative; overflow: hidden; margin: 0; padding: 0; border: 0; font-family: inherit; cursor: pointer; }
+  .cal button:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
+  .cal button[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--ha-card-background, var(--card-background-color, #fff)), 0 0 0 4px var(--primary-text-color); }
+  /* Time online without a recent check: a hatched strip at the foot of the day. */
+  .cal .gap::after { content: ""; position: absolute; inset: auto 0 0; height: 8px; }
+  .cal .gap::after, .legend .gap { background: repeating-linear-gradient(135deg, #6f7889 0 2px, #eef1f6 2px 5px); }
+  .legend i.gap { width: 14px; border-radius: 2px; }
   .cal .none, .legend .none { background: #dcefe2; } .cal .tiny, .legend .tiny { background: #f3d9a6; }
   .cal .short, .legend .short { background: #f0b38a; } .cal .long, .legend .long { background: #e08585; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 11px; color: var(--secondary-text-color); }
@@ -93,7 +101,29 @@ export const FULL_STYLE = `
   .legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
   /* No data (older than the recorder keeps): greyed, hatched, apart from the days to come. */
   .cal .nodata, .legend .nodata { background: repeating-linear-gradient(135deg, #e3e6eb 0 3px, #eef1f6 3px 6px); }
-  .cal .nodata { color: #9aa1ad; }
+  .cal .nodata { color: #5d6472; }
+  /* The days to come follow the theme, quieter than the days told. */
+  .cal .future { color: var(--secondary-text-color); background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); }
+  /* A day's detail: its 24 hours on a bar, then a line a period. */
+  .oday { --down: #e8894a; --hatch: repeating-linear-gradient(135deg, color-mix(in srgb, var(--primary-text-color) 55%, transparent) 0 2px, color-mix(in srgb, var(--primary-text-color) 14%, transparent) 2px 6px);
+          --up: color-mix(in srgb, var(--ibc-ok) 55%, var(--ha-card-background, var(--card-background-color, #fff))); --lost: color-mix(in srgb, var(--primary-text-color) 18%, transparent);
+          margin-top: 10px; padding: 8px 12px 10px; border-radius: 10px; background: var(--secondary-background-color); font-size: 12.5px; }
+  .oday .down.crit { --down: #d65c5c; }
+  .oday .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; }
+  .oday .close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -12px -6px 0; padding: 0; border: 0; background: none; color: var(--secondary-text-color); cursor: pointer; }
+  .oday .close:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: -8px; border-radius: 14px; }
+  .oday .close .icon { width: 18px; height: 18px; }
+  .oday .hours { position: relative; height: 18px; margin-top: 4px; border-radius: 5px; overflow: hidden; background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
+  .oday .hours i { position: absolute; top: 0; bottom: 0; min-width: 3px; }
+  .oday .up { background: var(--up); } .oday .lost { background: var(--lost); }
+  .oday .gap { background: var(--hatch), var(--secondary-background-color); } .oday .down { background: var(--down); }
+  .oday .axis { position: relative; height: 15px; margin-top: 3px; font-size: 11px; color: var(--secondary-text-color); }
+  .oday .axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .oday .axis span:first-child { transform: none; } .oday .axis span:last-child { transform: translateX(-100%); }
+  .oday .line { display: flex; align-items: baseline; gap: 8px; margin-top: 5px; }
+  .oday .line i { flex: none; width: 12px; height: 12px; border-radius: 3px; align-self: center; }
+  .oday .line .what { flex: 1; min-width: 0; } .oday .line .what span { color: var(--secondary-text-color); }
+  .oday .line b { white-space: nowrap; }
   .kept { margin-top: 4px; font-size: 11px; color: var(--secondary-text-color); opacity: .8; }
   .known { margin: 6px 2px 0; font-size: 11px; overflow-wrap: anywhere; color: var(--secondary-text-color); }
   .outs .row { gap: 10px; padding: 7px 2px; border-bottom: 1px solid color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
@@ -243,10 +273,11 @@ export class InternetBoxCard extends InternetBoxBase {
 
   connectedCallback() {
     super.connectedCallback?.();
-    // A click elsewhere folds the outages' twelve months back.
+    // A click elsewhere folds the outages' twelve months back and closes the day's detail.
     (this._outWatch ??= watchOutside(this, () => {
-      if (!this._outOpen) return;
+      if (!this._outOpen && !this._outDay) return;
       this._outOpen = false;
+      this._outDay = null;
       this._update();
     })).on();
   }
@@ -256,6 +287,7 @@ export class InternetBoxCard extends InternetBoxBase {
     this._outWatch?.off();
     // Left (another view, a conditional card hidden): comes back folded.
     this._outOpen = false;
+    this._outDay = null;
   }
 
   // The outages section: the month's availability, outages and longest one, its days, the last three outages and,
@@ -301,10 +333,21 @@ export class InternetBoxCard extends InternetBoxBase {
           ? this._t("outage_known").replace("{1}", pct(m.availability)).replace("{2}", min(m.known)).replace("{3}", m.unknown ? min(m.unknown) : fmtUptime(0, this._hass, this._config))
           : "";
     const known = gap ? `<div class="known">${esc(gap)}</div>` : "";
-    // A day's detail: its time down, and its time online without a recent enough check.
-    const day = (d) => [d.down ? min(d.down) : "", d.unproven >= 60000 ? this._t("outage_unproven").replace("{1}", min(d.unproven)) : ""].filter(Boolean).join(" · ");
-    const cal = `<div class="out-sub">${esc(monthName)}</div><div class="cal" role="img" aria-label="${esc(`${this._t("outages")} · ${monthName}`)}">${m.days
-      .map((d, i) => `<span class="${out.down && i === m.today ? "long" : d.level}" title="${esc(day(d))}">${d.d}</span>`)
+    // What a day has to tell, for the pointer and the screen readers: its time down, and online without a recent enough
+    // check. A day known, or without a check, is a button that opens its detail.
+    const gone = (d) => d.unproven >= 60000;
+    const day = (d) => [d.down ? min(d.down) : "", gone(d) ? this._t("outage_unproven").replace("{1}", min(d.unproven)) : ""].filter(Boolean).join(" · ");
+    const live = (d) => gone(d) || (d.level !== "future" && d.level !== "nodata");
+    const opened = m.days.find((d) => d.start === this._outDay && live(d));
+    const cal = `<div class="out-sub">${esc(monthName)}</div><div class="cal" role="group" aria-label="${esc(`${this._t("outages")} · ${monthName}`)}">${m.days
+      .map((d, i) => {
+        const level = out.down && i === m.today ? "long" : d.level;
+        if (!live(d)) return `<span class="${level}">${d.d}</span>`;
+        const told = day(d);
+        return `<button type="button" class="${level}${gone(d) ? " gap" : ""}" data-action="outday" data-day="${d.start}" aria-expanded="${d === opened}" aria-label="${esc(
+          [fmt({ day: "numeric", month: "long" }, d.start), told].filter(Boolean).join(" · ")
+        )}" title="${esc(told)}">${d.d}</button>`;
+      })
       .join("")}</div>`;
     // The legend: none, under 5 min, under 30 min, longer (and "no data" when the history starts within the month).
     const keys = [
@@ -313,6 +356,7 @@ export class InternetBoxCard extends InternetBoxBase {
       ["short", `< ${min(OUT_SHORT)}`],
       ["long", this._t("outage_long")],
       ...(m.days.some((d) => d.level === "nodata") ? [["nodata", this._t("outage_nodata")]] : []),
+      ...(m.days.some(gone) ? [["gap", this._t("outage_unproven").replace("{1}", "").trim()]] : []),
     ];
     const legend = `<div class="legend">${keys.map(([k, v]) => `<span><i class="${k}"></i>${esc(v)}</span>`).join("")}</div>`;
     // Days the recorder no longer keeps: greyed, and how long it keeps the history.
@@ -352,7 +396,52 @@ export class InternetBoxCard extends InternetBoxBase {
     const fold = `<button type="button" class="fold" data-action="outfold" aria-expanded="${!!this._outOpen}">${svgIcon(ICONS.chevron)}${esc(
       this._t("outage_months")
     )}<span class="end">${esc(pct(y.availability))}</span></button>${bars}`;
-    return `<div>${title}${tiles}${known}${cal}${legend}${kept}${rows}${fold}</div>`;
+    return `<div>${title}${tiles}${known}${cal}${legend}${opened ? this._outDayDetail(out, opened) : ""}${kept}${rows}${fold}</div>`;
+  }
+
+  // A day of the calendar: its 24 hours on a bar, its outages, its time without a recent check or without data, each with
+  // its hours, and the time the line was up (proven by the checks, with `outage_check`).
+  _outDayDetail(out, { start }) {
+    const tz = this._hass.config?.time_zone;
+    const d = outDay(start, out, Date.now(), tz);
+    const len = d.end - d.start;
+    const min = (ms) => fmtUptime(Math.max(60, ms / 1000), this._hass, this._config);
+    const time = (ms) => this._outFmt({ hour: "2-digit", minute: "2-digit" }, ms);
+    const cap = (s) => s.charAt(0).toLocaleUpperCase(numLang(this._hass, this._config)) + s.slice(1);
+    const left = (ms) => `${+(((ms - d.start) / len) * 100).toFixed(2)}%`;
+    const sev = (ms) => (ms >= OUT_SHORT ? " crit" : "");
+    const kinds = [
+      ["lost", this._t("outage_nodata"), d.lost],
+      ["gap", this._t("outage_unproven").replace("{1}", "").trim(), out.unproven.length && d.unproven.reduce((n, s) => n + s.end - s.start, 0) >= 60000 ? d.unproven : []],
+      ["down", this._t("outage"), d.down],
+    ];
+    const seg = (cls, s) => `<i class="${cls}" style="left:${left(s.start)};width:${+(((s.end - s.start) / len) * 100).toFixed(2)}%"></i>`;
+    // Periods less than 5 minutes apart are drawn as one: a probe can leave hundreds of them in a day.
+    const near = (list) => outUnion(list.map((s) => ({ start: s.start, end: s.end + 3e5 }))).map((s) => ({ start: s.start, end: s.end - 3e5 }));
+    const bar = [seg("up", { start: d.start, end: d.until }), ...kinds.flatMap(([cls, , list]) => (cls === "down" ? list.map((s) => seg(`down${sev(s.end - s.start)}`, s)) : near(list).map((s) => seg(cls, s))))];
+    // A line a period, in time order; more than four of a kind make a single line.
+    const lines = kinds
+      .flatMap(([cls, name, list]) => {
+        const long = (s) => s.end - s.start;
+        if (list.length <= 4) return list.map((s) => ({ cls, name, at: s.start, when: `${time(s.start)} → ${time(s.end)}`, ms: long(s), top: long(s) }));
+        return [{ cls, name, at: list[0].start, when: `× ${list.length}`, ms: list.reduce((n, s) => n + long(s), 0), top: Math.max(...list.map(long)) }];
+      })
+      .sort((a, b) => a.at - b.at);
+    if (d.up >= 60000) lines.push({ cls: "up", name: this._t(out.checked ? "outage_proven" : "online"), ms: d.up, top: 0 });
+    // Every six hours on the clock, also on the days of 23 and 25 hours.
+    const ticks = [0, 6, 12, 18].map((h) => {
+      const at = d.start + h * 36e5;
+      return tz ? at - (tzOffset(tz, at) - tzOffset(tz, d.start)) * 60e3 : at;
+    });
+    const axis = [...ticks, d.end].map((at) => `<span style="left:${left(at)}">${esc(this._outFmt({ hour: "numeric" }, at))}</span>`);
+    return `<div class="oday" role="group" data-key="oday" aria-label="${esc(this._outFmt({ day: "numeric", month: "long" }, start))}">
+      <div class="top"><span>${esc(cap(this._outFmt({ weekday: "long", day: "numeric", month: "long" }, start)))}</span><button type="button" class="close" data-action="outday" data-day="${start}" title="${esc(this._t("close"))}" aria-label="${esc(this._t("close"))}">${svgIcon(ICONS.close)}</button></div>
+      <div class="hours" aria-hidden="true">${bar.join("")}</div>
+      <div class="axis" aria-hidden="true">${axis.join("")}</div>
+      ${lines
+        .map((l) => `<div class="line"><i class="${l.cls}${l.cls === "down" ? sev(l.top) : ""}"></i><span class="what">${esc(cap(l.name))}${l.when ? `<span> · ${esc(l.when)}</span>` : ""}</span><b>${esc(min(l.ms))}</b></div>`)
+        .join("")}
+    </div>`;
   }
 
   // "10 days" in the card's language.

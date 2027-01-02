@@ -131,5 +131,8 @@ export default {
   outage_check_max_age: "Najdlhší čas, počas ktorého kontrola dokazuje pripojenie (voliteľné)",
   outage_check_max_age_helper: "Potom sa čas online počíta ako neznámy. Bez neho sa kontroly nepoužívajú",
   outage_unproven: "{1} bez nedávnej kontroly",
+  outage: "Výpadok",
+  outage_proven: "Pripojenie potvrdené",
+  close: "Zavrieť",
   outage_never_checked: "Dostupnosť neurčená: žiadna úspešná kontrola {1} v histórii tohto obdobia",
 };

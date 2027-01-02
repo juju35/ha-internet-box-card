@@ -130,5 +130,8 @@ export default {
   outage_check_max_age: "Tiempo máximo en que una comprobación demuestra la conexión (opcional)",
   outage_check_max_age_helper: "Pasado ese tiempo, el tiempo en línea cuenta como desconocido. Sin él, las comprobaciones no se usan",
   outage_unproven: "{1} sin comprobación reciente",
+  outage: "Corte",
+  outage_proven: "Conexión comprobada",
+  close: "Cerrar",
   outage_never_checked: "Disponibilidad indeterminada: ninguna comprobación correcta de {1} en el historial de este periodo",
 };

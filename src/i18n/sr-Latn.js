@@ -131,5 +131,8 @@ export default {
   outage_check_max_age: "Najduže vreme za koje provera dokazuje vezu (opciono)",
   outage_check_max_age_helper: "Posle toga se vreme na mreži računa kao nepoznato. Bez njega se provere ne koriste",
   outage_unproven: "{1} bez skorašnje provere",
+  outage: "Prekid",
+  outage_proven: "Veza potvrđena",
+  close: "Zatvori",
   outage_never_checked: "Dostupnost neodređena: nema uspešne provere {1} u istoriji ovog perioda",
 };

@@ -130,5 +130,8 @@ export default {
   outage_check_max_age: "Ilgākais laiks, cik pārbaude pierāda savienojumu (neobligāti)",
   outage_check_max_age_helper: "Pēc tā tiešsaistes laiks skaitās nezināms. Bez tā pārbaudes netiek izmantotas",
   outage_unproven: "{1} bez nesenas pārbaudes",
+  outage: "Pārtraukums",
+  outage_proven: "Savienojums apstiprināts",
+  close: "Aizvērt",
   outage_never_checked: "Pieejamība nenoteikta: šī perioda vēsturē nav veiksmīgas {1} pārbaudes",
 };

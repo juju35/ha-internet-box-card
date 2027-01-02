@@ -399,6 +399,16 @@ export class InternetBoxBase extends HTMLElement {
         this._outOpen = !this._outOpen;
         return this._update();
       }
+      // A day of the calendar opens its detail under it; the same day again, or the cross, closes it.
+      if (action?.dataset.action === "outday") {
+        const day = Number(action.dataset.day);
+        const cross = action.classList.contains("close");
+        this._outDay = cross || this._outDay === day ? null : day;
+        this._update();
+        // The cross is gone: the focus goes back to its day.
+        if (cross) this.shadowRoot.querySelector(`.cal [data-day="${day}"]`)?.focus({ preventScroll: true });
+        return;
+      }
       const press = path.find((n) => n.dataset?.press);
       if (press) {
         this._press(press.dataset.press);
@@ -827,7 +837,7 @@ export class InternetBoxBase extends HTMLElement {
       .slice(-3)
       .reverse()
       .map((s) => ({ ...s, cause: outCause(s, boots.filter(Number.isFinite), this._outFw || []) }));
-    const data = { spans, from, kept, month: outMonth(spans, from, now, tz, unknown, days, unproven), year: outYear(spans, from, now, tz, unknown, unproven), last, down: spans.at(-1)?.open === true };
+    const data = { spans, from, unknown, unproven: unproven || [], checked: !!proofs, kept, month: outMonth(spans, from, now, tz, unknown, days, unproven), year: outYear(spans, from, now, tz, unknown, unproven), last, down: spans.at(-1)?.open === true };
     this._outCalc = { minute, days, age, hist: this._outHist, data };
     return data;
   }

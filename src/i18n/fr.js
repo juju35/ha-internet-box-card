@@ -130,5 +130,8 @@ export default {
   outage_check_max_age: "Délai maximal pendant lequel un contrôle prouve la connexion (facultatif)",
   outage_check_max_age_helper: "Au-delà, le temps en ligne compte comme inconnu. Sans ce délai, les contrôles ne sont pas utilisés",
   outage_unproven: "{1} sans contrôle récent",
+  outage: "Coupure",
+  outage_proven: "Connexion prouvée",
+  close: "Fermer",
   outage_never_checked: "Disponibilité indéterminée : aucun contrôle réussi de {1} dans l'historique de cette période",
 };

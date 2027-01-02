@@ -130,5 +130,8 @@ export default {
   outage_check_max_age: "Durata maximă pentru care o verificare dovedește conexiunea (opțional)",
   outage_check_max_age_helper: "După aceasta, timpul online contează ca necunoscut. Fără ea, verificările nu sunt folosite",
   outage_unproven: "{1} fără o verificare recentă",
+  outage: "Întrerupere",
+  outage_proven: "Conexiune confirmată",
+  close: "Închide",
   outage_never_checked: "Disponibilitate nedeterminată: nicio verificare reușită a {1} în istoricul acestei perioade",
 };

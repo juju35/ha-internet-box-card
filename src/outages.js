@@ -190,6 +190,41 @@ const outWithin = (spans, a, b) => {
   return n;
 };
 
+// The periods of `list` within [a, b), cut at its ends.
+const outClip = (list, a, b) => list.filter((s) => s.start < b && s.end > a).map((s) => ({ start: Math.max(s.start, a), end: Math.min(s.end, b) }));
+
+// The periods less the `holes` (in time order and apart).
+const outLess = (periods, holes) => {
+  const out = [];
+  for (const p of periods) {
+    let at = p.start;
+    for (const h of holes) {
+      if (h.end <= at) continue;
+      if (h.start >= p.end) break;
+      if (h.start > at) out.push({ start: at, end: h.start });
+      at = h.end;
+    }
+    if (at < p.end) out.push({ start: at, end: p.end });
+  }
+  return out;
+};
+
+/** A day (`start`, its midnight) hour by hour: its outages (`down`), its periods online without a recent check
+ *  (`unproven`), the ones without data (`lost`: no state, or before the history), and the rest of its time, `up`, until
+ *  `until` (now, for today). `end` is the next midnight: 23 or 25 h later on a clock change. */
+export const outDay = (start, { spans, from, unknown = [], unproven = [] }, now, tz) => {
+  const p = outParts(start, tz);
+  const end = outWall(p.y, p.mo, p.d + 1, tz);
+  const until = Math.min(end, now);
+  const down = outClip(spans, start, until);
+  const gaps = outClip(unproven, start, until);
+  const before = from === null ? until : Math.min(from, until);
+  const blind = outUnion([...outClip(unknown, start, until), ...(before > start ? [{ start, end: before }] : [])]);
+  const lost = outLess(blind, outUnion([...down, ...gaps]));
+  const sum = (list) => list.reduce((n, s) => n + s.end - s.start, 0);
+  return { start, end, until, down, unproven: gaps, lost, up: Math.max(0, until - start - sum(down) - sum(gaps) - sum(lost)) };
+};
+
 // Time known to be down within [a, b): the outages, less the periods without a value within them.
 const outDownKnown = (spans, unknown, a, b) =>
   outWithin(spans, a, b) - spans.reduce((n, s) => n + outWithin(unknown, Math.max(s.start, a), Math.min(s.end, b)), 0);

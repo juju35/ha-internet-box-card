@@ -129,5 +129,8 @@ export default {
   outage_check_max_age: "Höchstdauer, für die eine Prüfung die Verbindung belegt (optional)",
   outage_check_max_age_helper: "Danach zählt die Online-Zeit als unbekannt. Ohne Höchstdauer werden die Prüfungen nicht verwendet",
   outage_unproven: "{1} ohne aktuelle Prüfung",
+  outage: "Ausfall",
+  outage_proven: "Verbindung nachgewiesen",
+  close: "Schließen",
   outage_never_checked: "Verfügbarkeit unbestimmt: keine erfolgreiche Prüfung von {1} im Verlauf dieses Zeitraums",
 };
